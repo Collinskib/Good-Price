@@ -328,6 +328,12 @@ ACCOUNT_AUTHENTICATION_METHOD = 'username_email'
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 ACCOUNT_UNIQUE_EMAIL = True
 
+# Social login: use the custom adapter (connects social logins to existing
+# accounts by email, de-dupes DB vs settings SocialApps) and always show the
+# signup form for new social users instead of auto-signing them up.
+SOCIALACCOUNT_ADAPTER = 'accounts.adapter.CustomSocialAccountAdapter'
+SOCIALACCOUNT_AUTO_SIGNUP = False
+
 # CORS Settings
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",

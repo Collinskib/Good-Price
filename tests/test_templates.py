@@ -71,7 +71,8 @@ class TemplateRenderTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Geopa Phone accessories Kenya')
-        self.assertContains(response, 'Quality Finds. Unbeatable Prices.')
+        self.assertContains(response, 'Shop Smart')
+        self.assertContains(response, 'Save More')
     
     def test_login_page_renders(self):
         """Test that login page renders with 200 status."""
@@ -173,7 +174,7 @@ class TemplateRenderTests(TestCase):
         """Test that base template includes Alpine.js."""
         url = reverse('home')
         response = self.client.get(url)
-        self.assertContains(response, 'alpinejs')
+        self.assertContains(response, 'alpine.min.js')
     
     def test_base_template_includes_tailwind(self):
         """Test that base template includes the compiled Tailwind stylesheet."""
@@ -185,7 +186,7 @@ class TemplateRenderTests(TestCase):
         """Test that base template has a sticky header."""
         url = reverse('home')
         response = self.client.get(url)
-        self.assertContains(response, 'bg-white shadow-md')
+        self.assertContains(response, 'sticky top-0')
         self.assertContains(response, 'h-16')
 
 

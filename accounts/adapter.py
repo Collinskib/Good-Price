@@ -3,6 +3,7 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.account.utils import user_email, user_field, perform_login
 from django.contrib.auth import get_user_model
 from django.db import models, transaction
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -46,11 +47,10 @@ class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
                     existing = None
 
                 if existing:
-                    # The email already belongs to a local account. Switch the
-                    # social login to that existing user so the signup form acts
-                    # as an "edit details" flow rather than trying to insert a
-                    # new user with a duplicate primary key.
-                    sociallogin.user = existing
+                    # The email already belongs to a local account: link the
+                    # social account to it and log the existing user in instead
+                    # of forcing them through the signup form.
+                    sociallogin.connect(request, existing)
                     return
 
             # Set default role for new users signing up via social accounts

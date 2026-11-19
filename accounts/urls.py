@@ -56,11 +56,9 @@ urlpatterns = [
     # Password Management API
     path('api/password/reset/', PasswordResetRequestView.as_view(), name='rest_password_reset'),
     path('api/password/reset/confirm/', PasswordResetConfirmView.as_view(), name='rest_password_reset_confirm'),
-    path('api/password/change/', CustomPasswordChangeView.as_view(), name='rest_password_change'),
-    
-    # User Profile API
-    path('api/profile/', UserProfileView.as_view(), name='user_profile_api'),
-    
+    # User profile & password-change endpoints — shared with the /api/auth/ root mount
+    path('api/', include('accounts.api_urls')),
+
     # Referral API
     path('api/referral/', ReferralInfoView.as_view(), name='referral_info_api'),
 ]

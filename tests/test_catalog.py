@@ -283,7 +283,7 @@ class TestCategoryAPI:
         Category.objects.create(name='Test Cat 1', slug='test-cat-1')
         Category.objects.create(name='Test Cat 2', slug='test-cat-2')
         
-        url = reverse('category-list-create')
+        url = reverse('catalog:category-list-create')
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -293,7 +293,7 @@ class TestCategoryAPI:
         """Test that only admins can create categories"""
         api_client.force_authenticate(user=regular_user)
         
-        url = reverse('category-list-create')
+        url = reverse('catalog:category-list-create')
         data = {'name': 'New Category'}
         response = api_client.post(url, data)
         
@@ -303,7 +303,7 @@ class TestCategoryAPI:
         """Test that admins can create categories"""
         api_client.force_authenticate(user=platform_admin)
         
-        url = reverse('category-list-create')
+        url = reverse('catalog:category-list-create')
         data = {'name': 'New Category'}
         response = api_client.post(url, data)
         
@@ -312,7 +312,7 @@ class TestCategoryAPI:
         
     def test_category_tree(self, api_client, electronics_category, smartphones_category):
         """Test category tree endpoint"""
-        url = reverse('category-tree')
+        url = reverse('catalog:category-tree')
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -321,7 +321,7 @@ class TestCategoryAPI:
         
     def test_retrieve_category(self, api_client, electronics_category):
         """Test retrieving a category"""
-        url = reverse('category-detail', kwargs={'slug': electronics_category.slug})
+        url = reverse('catalog:category-detail', kwargs={'slug': electronics_category.slug})
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -398,7 +398,7 @@ class TestProductPermissions:
         """Test that store owner can create products for their own store"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-create')
+        url = reverse('catalog:product-create')
         data = {
             'store': store_1.slug,
             'category': electronics_category.slug,
@@ -416,7 +416,7 @@ class TestProductPermissions:
         """Test that store owner cannot create products for another store"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-create')
+        url = reverse('catalog:product-create')
         data = {
             'store': store_2.slug,
             'category': electronics_category.slug,
@@ -434,7 +434,7 @@ class TestProductPermissions:
         """Test that regular users cannot create products"""
         api_client.force_authenticate(user=regular_user)
         
-        url = reverse('product-create')
+        url = reverse('catalog:product-create')
         data = {
             'store': store_1.slug,
             'category': electronics_category.slug,
@@ -449,7 +449,7 @@ class TestProductPermissions:
         """Test that store owner can update their own product"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-update', kwargs={
+        url = reverse('catalog:product-update', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })
@@ -468,7 +468,7 @@ class TestProductPermissions:
         """Test that store owner cannot update another store's product"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-update', kwargs={
+        url = reverse('catalog:product-update', kwargs={
             'store_slug': product_2.store.slug,
             'slug': product_2.slug
         })
@@ -483,7 +483,7 @@ class TestProductPermissions:
         """Test that store owner can delete their own product"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-delete', kwargs={
+        url = reverse('catalog:product-delete', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })
@@ -496,7 +496,7 @@ class TestProductPermissions:
         """Test that store owner cannot delete another store's product"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-delete', kwargs={
+        url = reverse('catalog:product-delete', kwargs={
             'store_slug': product_2.store.slug,
             'slug': product_2.slug
         })
@@ -510,7 +510,7 @@ class TestProductPermissions:
         api_client.force_authenticate(user=platform_admin)
         
         # Test delete product from store 1
-        url = reverse('product-delete', kwargs={
+        url = reverse('catalog:product-delete', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })
@@ -518,7 +518,7 @@ class TestProductPermissions:
         assert response.status_code == status.HTTP_204_NO_CONTENT
         
         # Test delete product from store 2
-        url = reverse('product-delete', kwargs={
+        url = reverse('catalog:product-delete', kwargs={
             'store_slug': product_2.store.slug,
             'slug': product_2.slug
         })
@@ -531,7 +531,7 @@ class TestProductPermissions:
         """Test that platform admin can deactivate a product"""
         api_client.force_authenticate(user=platform_admin)
         
-        url = reverse('admin-product-deactivate', kwargs={
+        url = reverse('catalog:admin-product-deactivate', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })
@@ -545,7 +545,7 @@ class TestProductPermissions:
         """Test that store owner cannot deactivate their own product (only admin can)"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('admin-product-deactivate', kwargs={
+        url = reverse('catalog:admin-product-deactivate', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })
@@ -566,7 +566,7 @@ class TestProductSearchAndFilter:
     
     def test_list_all_products(self, api_client, product_1, product_2):
         """Test listing all active products"""
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -575,7 +575,7 @@ class TestProductSearchAndFilter:
         
     def test_filter_by_store(self, api_client, product_1, product_2, store_1):
         """Test filtering products by store"""
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url, {'store': store_1.slug})
         
         assert response.status_code == status.HTTP_200_OK
@@ -584,7 +584,7 @@ class TestProductSearchAndFilter:
         
     def test_filter_by_category(self, api_client, product_1, product_2, electronics_category, clothing_category):
         """Test filtering products by category"""
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url, {'category': electronics_category.slug})
         
         assert response.status_code == status.HTTP_200_OK
@@ -595,7 +595,7 @@ class TestProductSearchAndFilter:
         """Test filtering by category includes subcategories"""
         # product_1 is in electronics, product_3 is in smartphones (subcategory of electronics)
         # But product_3 is inactive, so only product_1 should appear
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url, {'category': electronics_category.slug})
         
         assert response.status_code == status.HTTP_200_OK
@@ -606,7 +606,7 @@ class TestProductSearchAndFilter:
     def test_filter_by_price_range(self, api_client, product_1, product_2):
         """Test filtering by price range"""
         # product_1: 100, product_2: 75
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         
         # Filter for products >= 80
         response = api_client.get(url, {'min_price': 80})
@@ -645,7 +645,7 @@ class TestProductSearchAndFilter:
             is_active=True
         )
         
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         
         # Filter for in-stock products
         response = api_client.get(url, {'in_stock': 'true'})
@@ -659,7 +659,7 @@ class TestProductSearchAndFilter:
         
     def test_search_products(self, api_client, product_1, product_2):
         """Test searching products by name or description"""
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         
         # Search for "Product 1"
         response = api_client.get(url, {'search': 'Product 1'})
@@ -672,7 +672,7 @@ class TestProductSearchAndFilter:
         
     def test_sort_products(self, api_client, product_1, product_2):
         """Test sorting products"""
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         
         # Sort by price ascending (75, 100)
         response = api_client.get(url, {'sort': 'price'})
@@ -692,7 +692,7 @@ class TestProductSearchAndFilter:
         
     def test_inactive_products_not_listed(self, api_client, product_1, product_3):
         """Test that inactive products are not listed in public endpoint"""
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url)
         
         assert len(response.data) == 1  # Only product_1 is active
@@ -749,7 +749,7 @@ class TestProductVariant:
         
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-variant-list-create', kwargs={
+        url = reverse('catalog:product-variant-list-create', kwargs={
             'store_slug': product.store.slug,
             'product_slug': product.slug
         })
@@ -779,7 +779,7 @@ class TestProductVariant:
         
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-variant-list-create', kwargs={
+        url = reverse('catalog:product-variant-list-create', kwargs={
             'store_slug': product.store.slug,
             'product_slug': product.slug
         })
@@ -851,7 +851,7 @@ class TestProductImage:
         
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-image-list-create', kwargs={
+        url = reverse('catalog:product-image-list-create', kwargs={
             'store_slug': product.store.slug,
             'product_slug': product.slug
         })
@@ -880,7 +880,7 @@ class TestProductImage:
         
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('product-image-list-create', kwargs={
+        url = reverse('catalog:product-image-list-create', kwargs={
             'store_slug': product.store.slug,
             'product_slug': product.slug
         })
@@ -915,12 +915,11 @@ Product B,Description B,electronics,75.00,20,true,P-B-1,,,Green,80.00,10,"""
         csv_file_content = csv_content.encode('utf-8')
         csv_uploaded = SimpleUploadedFile('products.csv', csv_file_content, content_type='text/csv')
         
-        url = reverse('product-bulk-import')
+        url = reverse('catalog:product-bulk-import')
         # Pass store_slug as form data and csv_file as file
         response = api_client.post(
             url,
-            data={'store_slug': store_1.slug},
-            files={'csv_file': csv_uploaded},
+            data={'store_slug': store_1.slug, 'csv_file': csv_uploaded},
             format='multipart'
         )
         
@@ -948,11 +947,10 @@ Product D,Description D,invalid_price,10"""
         csv_file_content = csv_content.encode('utf-8')
         csv_uploaded = SimpleUploadedFile('products.csv', csv_file_content, content_type='text/csv')
         
-        url = reverse('product-bulk-import')
+        url = reverse('catalog:product-bulk-import')
         response = api_client.post(
             url,
-            data={'store_slug': store_1.slug},
-            files={'csv_file': csv_uploaded},
+            data={'store_slug': store_1.slug, 'csv_file': csv_uploaded},
             format='multipart'
         )
         
@@ -976,11 +974,10 @@ Product A,50.00"""
         csv_file_content = csv_content.encode('utf-8')
         csv_uploaded = SimpleUploadedFile('products.csv', csv_file_content, content_type='text/csv')
         
-        url = reverse('product-bulk-import')
+        url = reverse('catalog:product-bulk-import')
         response = api_client.post(
             url,
-            data={'store_slug': store_2.slug},
-            files={'csv_file': csv_uploaded},
+            data={'store_slug': store_2.slug, 'csv_file': csv_uploaded},
             format='multipart'
         )
         
@@ -995,11 +992,10 @@ Product A,50.00"""
         csv_file_content = csv_content.encode('utf-8')
         csv_uploaded = SimpleUploadedFile('products.csv', csv_file_content, content_type='text/csv')
         
-        url = reverse('product-bulk-import')
+        url = reverse('catalog:product-bulk-import')
         response = api_client.post(
             url,
-            data={'store_slug': store_1.slug},
-            files={'csv_file': csv_uploaded},
+            data={'store_slug': store_1.slug, 'csv_file': csv_uploaded},
             format='multipart'
         )
         
@@ -1016,11 +1012,10 @@ Product A,50.00"""
         csv_file_content = csv_content.encode('utf-8')
         csv_uploaded = SimpleUploadedFile('products.csv', csv_file_content, content_type='text/csv')
         
-        url = reverse('product-bulk-import')
+        url = reverse('catalog:product-bulk-import')
         response = api_client.post(
             url,
-            data={'store_slug': store_1.slug},
-            files={'csv_file': csv_uploaded},
+            data={'store_slug': store_1.slug, 'csv_file': csv_uploaded},
             format='multipart'
         )
         
@@ -1038,11 +1033,10 @@ Product A,100.00,P-A-2,V2,M,Blue,120.00,5,https://example.com/b1.jpg"""
         csv_file_content = csv_content.encode('utf-8')
         csv_uploaded = SimpleUploadedFile('products.csv', csv_file_content, content_type='text/csv')
         
-        url = reverse('product-bulk-import')
+        url = reverse('catalog:product-bulk-import')
         response = api_client.post(
             url,
-            data={'store_slug': store_1.slug},
-            files={'csv_file': csv_uploaded},
+            data={'store_slug': store_1.slug, 'csv_file': csv_uploaded},
             format='multipart'
         )
         
@@ -1070,7 +1064,7 @@ class TestAdminProductManagement:
         """Test that admin can list all products including inactive"""
         api_client.force_authenticate(user=platform_admin)
         
-        url = reverse('admin-product-list')
+        url = reverse('catalog:admin-product-list')
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -1081,7 +1075,7 @@ class TestAdminProductManagement:
         """Test that admin can deactivate a product"""
         api_client.force_authenticate(user=platform_admin)
         
-        url = reverse('admin-product-deactivate', kwargs={
+        url = reverse('catalog:admin-product-deactivate', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })
@@ -1097,7 +1091,7 @@ class TestAdminProductManagement:
         """Test that admin can activate an inactive product"""
         api_client.force_authenticate(user=platform_admin)
         
-        url = reverse('admin-product-activate', kwargs={
+        url = reverse('catalog:admin-product-activate', kwargs={
             'store_slug': product_3.store.slug,
             'slug': product_3.slug
         })
@@ -1113,7 +1107,7 @@ class TestAdminProductManagement:
         """Test that non-admin cannot deactivate product"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('admin-product-deactivate', kwargs={
+        url = reverse('catalog:admin-product-deactivate', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })
@@ -1125,7 +1119,7 @@ class TestAdminProductManagement:
         """Test that non-admin cannot activate product"""
         api_client.force_authenticate(user=store_owner_1)
         
-        url = reverse('admin-product-activate', kwargs={
+        url = reverse('catalog:admin-product-activate', kwargs={
             'store_slug': product_3.store.slug,
             'slug': product_3.slug
         })
@@ -1144,7 +1138,7 @@ class TestProductDetail:
     
     def test_retrieve_product(self, api_client, product_1):
         """Test retrieving a product by slug"""
-        url = reverse('product-detail', kwargs={
+        url = reverse('catalog:product-detail', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })
@@ -1156,7 +1150,7 @@ class TestProductDetail:
         
     def test_retrieve_inactive_product_returns_404(self, api_client, product_3):
         """Test that inactive products return 404"""
-        url = reverse('product-detail', kwargs={
+        url = reverse('catalog:product-detail', kwargs={
             'store_slug': product_3.store.slug,
             'slug': product_3.slug
         })
@@ -1166,7 +1160,7 @@ class TestProductDetail:
         
     def test_product_detail_includes_variants_and_images(self, api_client, product_1, variant_1, image_1):
         """Test that product detail includes variants and images"""
-        url = reverse('product-detail', kwargs={
+        url = reverse('catalog:product-detail', kwargs={
             'store_slug': product_1.store.slug,
             'slug': product_1.slug
         })

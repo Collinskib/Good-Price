@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from .views import (
     # Template views
     home,
@@ -95,9 +95,9 @@ urlpatterns = [
     path('products/<slug:store_slug>/<slug:product_slug>/images/<int:pk>/', ProductImageRetrieveUpdateDestroyView.as_view(), name='product-image-detail'),
     
     # ========================================================================
-    # CSV Import
+    # CSV Import — shared with the /api/catalog/ root mount
     # ========================================================================
-    path('products/bulk-import/', ProductCSVBulkImportView.as_view(), name='product-bulk-import'),
+    path('api/', include('catalog.api_urls')),
     
     # ========================================================================
     # Reviews (Stage 7)

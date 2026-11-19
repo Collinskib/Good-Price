@@ -540,11 +540,21 @@ class ProductCSVBulkImportView(APIView):
         # Preload categories for validation
         categories = Category.objects.all()
         category_slugs = {c.slug: c for c in categories}
+        product_by_name = {}
         
         for row_num, row in enumerate(rows, start=2):  # start=2 because row 1 is header
             try:
-                # Clean and convert row data
+                # Extra columns land under DictReader's None restkey — e.g.
+                # unquoted commas inside image_urls. Fold them back into the
+                # last column instead of crashing the row.
+                extras = row.pop(None, None)
                 cleaned_row = {k.strip().lower(): v.strip() if v else '' for k, v in row.items()}
+                if extras:
+                    tail = ','.join(filter(None, extras))
+                    if cleaned_row.get('image_urls'):
+                        cleaned_row['image_urls'] += ',' + tail
+                    else:
+                        cleaned_row['image_urls'] = tail
                 
                 # Validate required fields
                 if 'name' not in cleaned_row or not cleaned_row['name']:
@@ -577,36 +587,41 @@ class ProductCSVBulkImportView(APIView):
                     'wholesale_minimum_quantity': int(cleaned_row.get('wholesale_minimum_quantity', 1)) if cleaned_row.get('wholesale_minimum_quantity') else 1,
                     'always_in_stock': cleaned_row.get('always_in_stock', 'false').lower() == 'true',
                     'is_active': cleaned_row.get('is_active', 'true').lower() == 'true',
-                    'store': store.id,
+                    'store': store,
                 }
-                
+
                 # Handle category
                 category_slug = cleaned_row.get('category_slug')
                 if category_slug and category_slug in category_slugs:
-                    product_data['category'] = category_slugs[category_slug].id
+                    product_data['category'] = category_slugs[category_slug]
                 
-                # Create the product
+                # Create the product — or reuse one created earlier in this
+                # import when rows share the same name (variant-per-row CSV).
+                name_key = cleaned_row['name'].lower()
                 try:
-                    product = Product.objects.create(**product_data)
-                    created_products.append({
-                        'id': product.id,
-                        'name': product.name,
-                        'slug': product.slug
-                    })
-                    successful += 1
-                    
+                    product = product_by_name.get(name_key)
+                    if product is None:
+                        product = Product.objects.create(**product_data)
+                        product_by_name[name_key] = product
+                        created_products.append({
+                            'id': product.id,
+                            'name': product.name,
+                            'slug': product.slug
+                        })
+                        successful += 1
+
                     # Handle variants
                     variant_name = cleaned_row.get('variant_name')
                     if variant_name:
                         variant_data = {
-                            'product': product.id,
+                            'product': product,
                             'name': variant_name,
                             'size': cleaned_row.get('variant_size'),
                             'color': cleaned_row.get('variant_color'),
                             'price_override': float(cleaned_row.get('variant_price_override', 0)) if cleaned_row.get('variant_price_override') else None,
                             'stock_quantity': int(cleaned_row.get('variant_stock', 0)) if cleaned_row.get('variant_stock') else 0,
                         }
-                        
+
                         # Generate SKU if not provided
                         sku = cleaned_row.get('sku')
                         if sku:
@@ -614,7 +629,7 @@ class ProductCSVBulkImportView(APIView):
                         else:
                             # Generate a default SKU
                             variant_data['sku'] = f"{product.slug}-{variant_name}".replace(' ', '-').lower()
-                        
+
                         try:
                             variant = ProductVariant.objects.create(**variant_data)
                             created_variants.append({
@@ -629,7 +644,7 @@ class ProductCSVBulkImportView(APIView):
                                 'errors': [f'Failed to create variant: {str(e)}']
                             })
                             failed += 1
-                    
+
                     # Handle images
                     image_urls = cleaned_row.get('image_urls')
                     if image_urls:
@@ -640,7 +655,7 @@ class ProductCSVBulkImportView(APIView):
                                     product=product,
                                     image=url,
                                     alt_text=f"Image {i+1} for {product.name}",
-                                    is_primary=(i == 0),  # First image is primary
+                                    is_primary=(i == 0 and not product.images.exists()),  # First image is primary
                                     display_order=i
                                 )
                                 created_images.append({
@@ -757,11 +772,6 @@ class ReviewCreateView(generics.CreateAPIView):
     """
     serializer_class = ReviewCreateSerializer
     permission_classes = [permissions.IsAuthenticated]
-    
-    def perform_create(self, serializer):
-        """Set the buyer to the authenticated user"""
-        # The serializer already handles setting buyer in create()
-        pass
 
 
 class ReviewRetrieveView(generics.RetrieveAPIView):
@@ -783,11 +793,6 @@ class ReviewResponseCreateView(generics.CreateAPIView):
     """
     serializer_class = ReviewResponseCreateSerializer
     permission_classes = [permissions.IsAuthenticated]
-    
-    def perform_create(self, serializer):
-        """Set the responder to the authenticated user"""
-        # The serializer already handles setting responder in create()
-        pass
 
 
 class ReviewResponseRetrieveView(generics.RetrieveAPIView):
@@ -1060,6 +1065,35 @@ def category_browse(request, category_slug=None):
         products = products.filter(
             Q(name__icontains=q) | Q(description__icontains=q)
         )
+    
+    # Price range filters
+    min_price = request.GET.get('min_price')
+    if min_price:
+        try:
+            products = products.filter(base_price__gte=float(min_price))
+        except ValueError:
+            pass
+    max_price = request.GET.get('max_price')
+    if max_price:
+        try:
+            products = products.filter(base_price__lte=float(max_price))
+        except ValueError:
+            pass
+    
+    # Stock availability filter
+    in_stock = request.GET.get('in_stock')
+    if in_stock:
+        if in_stock.lower() == 'true':
+            products = products.filter(
+                Q(always_in_stock=True) | Q(stock_quantity__gt=0) | Q(variants__stock_quantity__gt=0)
+            ).distinct()
+        elif in_stock.lower() == 'false':
+            products = products.filter(
+                always_in_stock=False,
+                stock_quantity=0
+            ).exclude(
+                variants__stock_quantity__gt=0
+            ).distinct()
     
     # Apply sorting (offer products always come first)
     if sort == 'price':

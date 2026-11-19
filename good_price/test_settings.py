@@ -32,3 +32,18 @@ STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 # Disable the production per-line quantity floor so low-quantity cart
 # fixtures continue to work.
 MINIMUM_ORDER_QUANTITY = 1
+
+# Settings-based Google social app so tests exercising the social-login
+# pipeline don't need SocialApp DB rows.
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'APP': {
+            'client_id': 'test-google-client-id',
+            'secret': 'test-google-secret',
+            'key': '',
+        }
+    }
+}
+
+# Register the Google provider so simulated social logins resolve it.
+INSTALLED_APPS = INSTALLED_APPS + ['allauth.socialaccount.providers.google']

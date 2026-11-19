@@ -223,7 +223,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_platform_admin_can_access_store_list(self, api_client, platform_admin, platform_store):
         """Platform admin should be able to access the store list endpoint"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-stores')
+        url = reverse('stores:admin-dashboard-stores')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_200_OK
     
@@ -231,7 +231,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_store_owner_cannot_access_admin_store_list(self, api_client, store_owner_user):
         """Store owner should NOT be able to access admin store list"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-stores')
+        url = reverse('stores:admin-dashboard-stores')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
     
@@ -239,7 +239,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_regular_user_cannot_access_admin_store_list(self, api_client, regular_user):
         """Regular user should NOT be able to access admin store list"""
         api_client.force_authenticate(user=regular_user)
-        url = reverse('admin-dashboard-stores')
+        url = reverse('stores:admin-dashboard-stores')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
     
@@ -247,7 +247,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_platform_admin_can_access_commission_settings(self, api_client, platform_admin, global_commission_settings):
         """Platform admin should be able to access commission settings"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-commission-settings')
+        url = reverse('stores:admin-dashboard-commission-settings')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_200_OK
         assert 'global_default_rate' in response.data
@@ -256,7 +256,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_store_owner_cannot_access_commission_settings(self, api_client, store_owner_user):
         """Store owner should NOT be able to access commission settings"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-commission-settings')
+        url = reverse('stores:admin-dashboard-commission-settings')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
     
@@ -264,7 +264,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_platform_admin_can_access_analytics(self, api_client, platform_admin):
         """Platform admin should be able to access analytics"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-analytics')
+        url = reverse('stores:admin-dashboard-analytics')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_200_OK
         assert 'total_sales' in response.data
@@ -273,7 +273,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_store_owner_cannot_access_analytics(self, api_client, store_owner_user):
         """Store owner should NOT be able to access platform analytics"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-analytics')
+        url = reverse('stores:admin-dashboard-analytics')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
     
@@ -281,7 +281,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_platform_admin_can_access_flags(self, api_client, platform_admin):
         """Platform admin should be able to access flagged orders"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-flags')
+        url = reverse('stores:admin-dashboard-flags')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_200_OK
     
@@ -289,7 +289,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_store_owner_cannot_access_flags(self, api_client, store_owner_user):
         """Store owner should NOT be able to access flagged orders list"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-flags')
+        url = reverse('stores:admin-dashboard-flags')
         response = api_client.get(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
     
@@ -297,7 +297,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_platform_admin_can_moderate_store(self, api_client, platform_admin, approved_vendor_store):
         """Platform admin should be able to moderate stores"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
+        url = reverse('stores:admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
         response = api_client.post(url)
         assert response.status_code == status.HTTP_200_OK
     
@@ -305,7 +305,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_store_owner_cannot_moderate_stores(self, api_client, store_owner_user, approved_vendor_store):
         """Store owner should NOT be able to moderate stores"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
+        url = reverse('stores:admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
         response = api_client.post(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
     
@@ -313,7 +313,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_platform_admin_can_moderate_product(self, api_client, platform_admin, product):
         """Platform admin should be able to moderate products"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-moderate-product', kwargs={'product_id': product.id})
+        url = reverse('stores:admin-dashboard-moderate-product', kwargs={'product_id': product.id})
         response = api_client.post(url)
         assert response.status_code == status.HTTP_200_OK
     
@@ -321,7 +321,7 @@ class TestAdminDashboardPermissionBoundaries:
     def test_store_owner_cannot_moderate_products(self, api_client, store_owner_user, product):
         """Store owner should NOT be able to moderate products (unless they own it, but that's different endpoint)"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-moderate-product', kwargs={'product_id': product.id})
+        url = reverse('stores:admin-dashboard-moderate-product', kwargs={'product_id': product.id})
         response = api_client.post(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
@@ -376,7 +376,7 @@ class TestCommissionOverrideLogic:
     def test_platform_store_override_endpoint_forces_zero(self, api_client, platform_admin, platform_store):
         """When setting commission for platform store via API, it should force to 0"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-store-commission', kwargs={'store_id': platform_store.id})
+        url = reverse('stores:admin-dashboard-store-commission', kwargs={'store_id': platform_store.id})
         
         # Try to set commission to 10%
         response = api_client.post(url, {'commission_rate': '10'}, format='json')
@@ -393,7 +393,7 @@ class TestCommissionOverrideLogic:
     def test_store_commission_override_endpoint(self, api_client, platform_admin, approved_vendor_store):
         """Test setting commission rate for a specific store"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-store-commission', kwargs={'store_id': approved_vendor_store.id})
+        url = reverse('stores:admin-dashboard-store-commission', kwargs={'store_id': approved_vendor_store.id})
         
         response = api_client.post(url, {'commission_rate': '20'}, format='json')
         
@@ -416,7 +416,7 @@ class TestCommissionOverrideLogic:
         approved_vendor_store.commission_rate = None
         approved_vendor_store.save()
         
-        url = reverse('admin-dashboard-effective-commission', kwargs={'store_id': approved_vendor_store.id})
+        url = reverse('stores:admin-dashboard-effective-commission', kwargs={'store_id': approved_vendor_store.id})
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -438,7 +438,7 @@ class TestCommissionOverrideLogic:
     def test_invalid_commission_rate_range(self, api_client, platform_admin, approved_vendor_store):
         """Test that commission rate must be between 0 and 100"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-store-commission', kwargs={'store_id': approved_vendor_store.id})
+        url = reverse('stores:admin-dashboard-store-commission', kwargs={'store_id': approved_vendor_store.id})
         
         # Test negative rate
         response = api_client.post(url, {'commission_rate': '-5'}, format='json')
@@ -464,7 +464,7 @@ class TestStoreApprovalSuspension:
     def test_bulk_approve_pending_stores(self, api_client, platform_admin, pending_vendor_store):
         """Test bulk approval of pending stores"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-bulk-store-update')
+        url = reverse('stores:admin-dashboard-bulk-store-update')
         
         response = api_client.post(url, {
             'store_ids': [pending_vendor_store.id],
@@ -487,7 +487,7 @@ class TestStoreApprovalSuspension:
         pending_vendor_store.save()
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-bulk-store-update')
+        url = reverse('stores:admin-dashboard-bulk-store-update')
         
         response = api_client.post(url, {
             'store_ids': [pending_vendor_store.id],
@@ -504,7 +504,7 @@ class TestStoreApprovalSuspension:
     def test_bulk_suspend_approved_stores(self, api_client, platform_admin, approved_vendor_store):
         """Test bulk suspension of approved stores"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-bulk-store-update')
+        url = reverse('stores:admin-dashboard-bulk-store-update')
         
         response = api_client.post(url, {
             'store_ids': [approved_vendor_store.id],
@@ -528,7 +528,7 @@ class TestStoreApprovalSuspension:
         approved_vendor_store.save()
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-bulk-store-update')
+        url = reverse('stores:admin-dashboard-bulk-store-update')
         
         response = api_client.post(url, {
             'store_ids': [approved_vendor_store.id],
@@ -546,7 +546,7 @@ class TestStoreApprovalSuspension:
     def test_cannot_approve_non_pending_store(self, api_client, platform_admin, approved_vendor_store):
         """Test that only pending stores can be approved"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-bulk-store-update')
+        url = reverse('stores:admin-dashboard-bulk-store-update')
         
         response = api_client.post(url, {
             'store_ids': [approved_vendor_store.id],
@@ -562,7 +562,7 @@ class TestStoreApprovalSuspension:
     def test_store_owner_cannot_bulk_update(self, api_client, store_owner_user, pending_vendor_store):
         """Test that store owners cannot perform bulk updates"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-bulk-store-update')
+        url = reverse('stores:admin-dashboard-bulk-store-update')
         
         response = api_client.post(url, {
             'store_ids': [pending_vendor_store.id],
@@ -605,7 +605,7 @@ class TestDisputeFlagSystem:
         )
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-flags')
+        url = reverse('stores:admin-dashboard-flags')
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -623,7 +623,7 @@ class TestDisputeFlagSystem:
         )
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-flag-action', kwargs={'flag_id': flag.id, 'action': 'resolve'})
+        url = reverse('stores:admin-dashboard-flag-action', kwargs={'flag_id': flag.id, 'action': 'resolve'})
         response = api_client.post(url, {'notes': 'Refund issued'}, format='json')
         
         assert response.status_code == status.HTTP_200_OK
@@ -646,7 +646,7 @@ class TestDisputeFlagSystem:
         )
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-flag-action', kwargs={'flag_id': flag.id, 'action': 'review'})
+        url = reverse('stores:admin-dashboard-flag-action', kwargs={'flag_id': flag.id, 'action': 'review'})
         response = api_client.post(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -663,7 +663,7 @@ class TestDisputeFlagSystem:
         )
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-flag-action', kwargs={'flag_id': flag.id, 'action': 'dismiss'})
+        url = reverse('stores:admin-dashboard-flag-action', kwargs={'flag_id': flag.id, 'action': 'dismiss'})
         response = api_client.post(url, {'notes': 'False alarm'}, format='json')
         
         assert response.status_code == status.HTTP_200_OK
@@ -684,7 +684,7 @@ class TestDisputeFlagSystem:
         )
         
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-flag-action', kwargs={'flag_id': flag.id, 'action': 'resolve'})
+        url = reverse('stores:admin-dashboard-flag-action', kwargs={'flag_id': flag.id, 'action': 'resolve'})
         response = api_client.post(url, {'notes': 'Resolved'}, format='json')
         
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -701,7 +701,7 @@ class TestContentModeration:
     def test_admin_deactivate_store(self, api_client, platform_admin, approved_vendor_store):
         """Test admin can deactivate a store"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
+        url = reverse('stores:admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
         
         response = api_client.post(url)
         
@@ -720,7 +720,7 @@ class TestContentModeration:
         approved_vendor_store.save()
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
+        url = reverse('stores:admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
         
         response = api_client.delete(url)
         
@@ -735,7 +735,7 @@ class TestContentModeration:
     def test_admin_deactivate_product(self, api_client, platform_admin, product):
         """Test admin can deactivate a product"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-moderate-product', kwargs={'product_id': product.id})
+        url = reverse('stores:admin-dashboard-moderate-product', kwargs={'product_id': product.id})
         
         response = api_client.post(url)
         
@@ -754,7 +754,7 @@ class TestContentModeration:
         product.save()
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-moderate-product', kwargs={'product_id': product.id})
+        url = reverse('stores:admin-dashboard-moderate-product', kwargs={'product_id': product.id})
         
         response = api_client.delete(url)
         
@@ -769,7 +769,7 @@ class TestContentModeration:
     def test_store_owner_cannot_moderate_other_stores(self, api_client, store_owner_user, approved_vendor_store):
         """Test that store owners cannot moderate other stores"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
+        url = reverse('stores:admin-dashboard-moderate-store', kwargs={'store_id': approved_vendor_store.id})
         
         response = api_client.post(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -786,7 +786,7 @@ class TestPlatformAnalytics:
     def test_analytics_returns_correct_totals(self, api_client, platform_admin, order):
         """Test that analytics returns correct aggregate values"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-analytics')
+        url = reverse('stores:admin-dashboard-analytics')
         
         response = api_client.get(url)
         
@@ -802,7 +802,7 @@ class TestPlatformAnalytics:
     def test_analytics_with_no_data(self, api_client, platform_admin):
         """Test analytics endpoint with no orders"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-analytics')
+        url = reverse('stores:admin-dashboard-analytics')
         
         response = api_client.get(url)
         
@@ -814,7 +814,7 @@ class TestPlatformAnalytics:
     def test_analytics_time_periods(self, api_client, platform_admin, order):
         """Test analytics with different time periods"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-analytics')
+        url = reverse('stores:admin-dashboard-analytics')
         
         # Test daily
         response = api_client.get(url, {'period': 'daily'})
@@ -842,7 +842,7 @@ class TestPlatformAnalytics:
     def test_store_owner_cannot_access_platform_analytics(self, api_client, store_owner_user):
         """Store owners should not be able to access platform-wide analytics"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-analytics')
+        url = reverse('stores:admin-dashboard-analytics')
         
         response = api_client.get(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -859,7 +859,7 @@ class TestGlobalCommissionSettings:
     def test_get_commission_settings(self, api_client, platform_admin, global_commission_settings):
         """Test getting global commission settings"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-commission-settings')
+        url = reverse('stores:admin-dashboard-commission-settings')
         
         response = api_client.get(url)
         
@@ -871,7 +871,7 @@ class TestGlobalCommissionSettings:
     def test_update_commission_settings_put(self, api_client, platform_admin, global_commission_settings):
         """Test updating commission settings with PUT"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-commission-settings')
+        url = reverse('stores:admin-dashboard-commission-settings')
         
         response = api_client.put(url, {
             'global_default_rate': '15.00',
@@ -889,7 +889,7 @@ class TestGlobalCommissionSettings:
     def test_update_commission_settings_patch(self, api_client, platform_admin, global_commission_settings):
         """Test updating commission settings with PATCH"""
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-commission-settings')
+        url = reverse('stores:admin-dashboard-commission-settings')
         
         response = api_client.patch(url, {
             'global_default_rate': '12.50'
@@ -906,7 +906,7 @@ class TestGlobalCommissionSettings:
     def test_store_owner_cannot_update_commission_settings(self, api_client, store_owner_user):
         """Test that store owners cannot update commission settings"""
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('admin-dashboard-commission-settings')
+        url = reverse('stores:admin-dashboard-commission-settings')
         
         response = api_client.put(url, {
             'global_default_rate': '5.00'
@@ -921,7 +921,7 @@ class TestGlobalCommissionSettings:
         CommissionSettings.objects.all().delete()
         
         api_client.force_authenticate(user=platform_admin)
-        url = reverse('admin-dashboard-commission-settings')
+        url = reverse('stores:admin-dashboard-commission-settings')
         
         response = api_client.get(url)
         

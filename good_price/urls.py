@@ -55,6 +55,11 @@ urlpatterns = [
     path('catalog/', include('catalog.urls')),
     path('orders/', include('orders.urls')),
     path('payments/', include('payments.urls')),
+    # API endpoints fetched by the frontend under /api/<app>/
+    path('api/auth/', include('accounts.api_urls')),
+    path('api/orders/', include('orders.api_urls')),
+    path('api/stores/', include('stores.api_urls')),
+    path('api/catalog/', include('catalog.api_urls')),
     path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='sitemap'),
     path('robots.txt', robots_txt, name='robots_txt'),
     path('google9b00928d4752cd62.html', google_search_console_verification, name='google_search_console_verification'),

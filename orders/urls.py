@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from .views import (
     # Template Views
     cart_view,
@@ -86,11 +86,9 @@ urlpatterns = [
     path('api/orders/<str:order_number>/confirm-cod/', CashOnDeliveryConfirmAPIView.as_view(), name='confirm_cod_api'),
     
     # ========================================================================
-    # API Addresses
+    # API Addresses — shared with the /api/orders/ root mount
     # ========================================================================
-    path('api/addresses/', AddressListCreateView.as_view(), name='address-list-create'),
-    path('api/addresses/<int:pk>/', AddressRetrieveUpdateDestroyView.as_view(), name='address-detail'),
-    path('api/addresses/<int:pk>/set-default/', SetDefaultAddressView.as_view(), name='address-set-default'),
+    path('api/', include('orders.api_urls')),
     
     # ========================================================================
     # API Cart (Authenticated Users)

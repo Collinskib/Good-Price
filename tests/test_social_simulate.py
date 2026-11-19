@@ -11,6 +11,8 @@ from django.urls import reverse
 
 User = get_user_model()
 
+pytestmark = pytest.mark.urls('tests.test_urls')
+
 
 def _make_request(user=None):
     request = RequestFactory().get(reverse('socialaccount_signup'))

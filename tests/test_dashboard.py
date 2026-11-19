@@ -225,7 +225,7 @@ class TestStoreProfileManagement:
         """Test that store owner can view their store profile"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/profile/')
+        response = api_client.get('/api/stores/dashboard/profile/')
         
         assert response.status_code == status.HTTP_200_OK
         assert response.data['name'] == vendor_store.name
@@ -236,7 +236,7 @@ class TestStoreProfileManagement:
         """Test that store owner can update their store profile"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.patch('/stores/dashboard/profile/', {
+        response = api_client.patch('/api/stores/dashboard/profile/', {
             'description': 'Updated description',
             'contact_phone': '+1-555-NEW'
         }, format='json')
@@ -258,7 +258,7 @@ class TestStoreProfileManagement:
         assert vendor_store.status == Store.Status.APPROVED
         
         # Change the name
-        response = api_client.patch('/stores/dashboard/profile/', {
+        response = api_client.patch('/api/stores/dashboard/profile/', {
             'name': 'New Store Name'
         }, format='json')
         
@@ -284,7 +284,7 @@ class TestEnhancedProductManagement:
         """Test that store owner can list their own products"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/products/')
+        response = api_client.get('/api/stores/dashboard/products/')
         
         assert response.status_code == status.HTTP_200_OK
         assert 'results' in response.data
@@ -294,7 +294,7 @@ class TestEnhancedProductManagement:
         """Test pagination of products"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/products/?page=1&page_size=2')
+        response = api_client.get('/api/stores/dashboard/products/?page=1&page_size=2')
         
         assert response.status_code == status.HTTP_200_OK
         assert response.data['pagination']['page'] == 1
@@ -306,7 +306,7 @@ class TestEnhancedProductManagement:
         """Test sorting products by name ascending"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/products/?sort_by=name&sort_order=asc')
+        response = api_client.get('/api/stores/dashboard/products/?sort_by=name&sort_order=asc')
         
         assert response.status_code == status.HTTP_200_OK
         names = [p['name'] for p in response.data['results']]
@@ -316,7 +316,7 @@ class TestEnhancedProductManagement:
         """Test filtering by in_stock status"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/products/?in_stock=true')
+        response = api_client.get('/api/stores/dashboard/products/?in_stock=true')
         
         assert response.status_code == status.HTTP_200_OK
         # Should have 2 products with stock (50 and 3)
@@ -326,7 +326,7 @@ class TestEnhancedProductManagement:
         """Test filtering by low stock (< 5)"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/products/?low_stock=true')
+        response = api_client.get('/api/stores/dashboard/products/?low_stock=true')
         
         assert response.status_code == status.HTTP_200_OK
         # Should have products with stock < 5 (product 2 with stock=3, product 3 with stock=0)
@@ -339,7 +339,7 @@ class TestEnhancedProductManagement:
         """Test filtering by out of stock"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/products/?in_stock=false')
+        response = api_client.get('/api/stores/dashboard/products/?in_stock=false')
         
         assert response.status_code == status.HTTP_200_OK
         # Should have 1 product with stock=0
@@ -349,7 +349,7 @@ class TestEnhancedProductManagement:
         """Test searching products"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/products/?search=Dashboard Product 1')
+        response = api_client.get('/api/stores/dashboard/products/?search=Dashboard Product 1')
         
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data['results']) == 1
@@ -368,7 +368,7 @@ class TestOrderManagement:
         """Test that store owner can list their store's orders"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/orders/')
+        response = api_client.get('/api/stores/dashboard/orders/')
         
         assert response.status_code == status.HTTP_200_OK
         assert 'results' in response.data
@@ -380,7 +380,7 @@ class TestOrderManagement:
         api_client.force_authenticate(user=store_owner)
         
         # Filter by delivered status
-        response = api_client.get('/stores/dashboard/orders/?status=delivered')
+        response = api_client.get('/api/stores/dashboard/orders/?status=delivered')
         
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data['results']) == 2  # Both items from paid order are delivered
@@ -392,7 +392,7 @@ class TestOrderManagement:
         # Get first order item
         order_item = OrderItem.objects.filter(store=vendor_store).first()
         
-        response = api_client.get(f'/stores/dashboard/orders/{order_item.id}/')
+        response = api_client.get(f'/api/stores/dashboard/orders/{order_item.id}/')
         
         assert response.status_code == status.HTTP_200_OK
         assert response.data['id'] == order_item.id
@@ -412,7 +412,7 @@ class TestOrderManagement:
         assert order_item.status == OrderItem.Status.PENDING
         
         response = api_client.patch(
-            f'/stores/dashboard/orders/{order_item.id}/status/',
+            f'/api/stores/dashboard/orders/{order_item.id}/status/',
             {
                 'status': 'processing',
                 'tracking_number': 'TRACK123',
@@ -445,7 +445,7 @@ class TestSalesAnalytics:
         """Test basic analytics calculations"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/analytics/')
+        response = api_client.get('/api/stores/dashboard/analytics/')
         
         assert response.status_code == status.HTTP_200_OK
         
@@ -459,7 +459,7 @@ class TestSalesAnalytics:
         """Test top products analytics"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/analytics/')
+        response = api_client.get('/api/stores/dashboard/analytics/')
         
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data['top_products']) >= 1
@@ -473,7 +473,7 @@ class TestSalesAnalytics:
         """Test daily revenue breakdown"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/analytics/?period=daily')
+        response = api_client.get('/api/stores/dashboard/analytics/?period=daily')
         
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data['daily_revenue']) >= 1
@@ -486,7 +486,7 @@ class TestSalesAnalytics:
         """Test average order value calculation"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/analytics/')
+        response = api_client.get('/api/stores/dashboard/analytics/')
         
         assert response.status_code == status.HTTP_200_OK
         # Average = 350 / 1 order = 350
@@ -571,7 +571,7 @@ class TestSalesAnalytics:
         )
         
         api_client.force_authenticate(user=store_owner)
-        response = api_client.get('/stores/dashboard/analytics/')
+        response = api_client.get('/api/stores/dashboard/analytics/')
         
         assert response.status_code == status.HTTP_200_OK
         
@@ -604,7 +604,7 @@ class TestPayoutSummary:
         """Test basic payout summary calculations"""
         api_client.force_authenticate(user=store_owner)
         
-        response = api_client.get('/stores/dashboard/payouts/summary/')
+        response = api_client.get('/api/stores/dashboard/payouts/summary/')
         
         assert response.status_code == status.HTTP_200_OK
         
@@ -682,7 +682,7 @@ class TestPayoutSummary:
         )
         
         api_client.force_authenticate(user=store_owner)
-        response = api_client.get('/stores/dashboard/payouts/summary/')
+        response = api_client.get('/api/stores/dashboard/payouts/summary/')
         
         assert response.status_code == status.HTTP_200_OK
         
@@ -718,7 +718,7 @@ class TestDashboardPermissions:
         )
         
         api_client.force_authenticate(user=other_user)
-        response = api_client.get('/stores/dashboard/profile/')
+        response = api_client.get('/api/stores/dashboard/profile/')
         
         assert response.status_code == status.HTTP_404_NOT_FOUND
     
@@ -728,11 +728,11 @@ class TestDashboardPermissions:
         
         # Test all dashboard endpoints
         endpoints = [
-            '/stores/dashboard/profile/',
-            '/stores/dashboard/products/',
-            '/stores/dashboard/orders/',
-            '/stores/dashboard/analytics/',
-            '/stores/dashboard/payouts/summary/',
+            '/api/stores/dashboard/profile/',
+            '/api/stores/dashboard/products/',
+            '/api/stores/dashboard/orders/',
+            '/api/stores/dashboard/analytics/',
+            '/api/stores/dashboard/payouts/summary/',
         ]
         
         for endpoint in endpoints:

@@ -28,7 +28,7 @@
                  ...$fetchWithTimeout(8000),
                  loadProducts() {
                      this.loading = true;
-                     fetch('/stores/dashboard/products/')
+                     fetch('/api/stores/dashboard/products/')
                          .then(response => response.json())
                          .then(data => {
                              this.products = (data.results || []).map(p => ({ ...p, toggling: false }));

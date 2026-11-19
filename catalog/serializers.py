@@ -565,19 +565,12 @@ class ReviewResponseCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("You must be logged in to respond to a review.")
         
         user = request.user
-        review_id = data.get('review')
+        review = data.get('review')
         
-        # Get the actual review object
-        if review_id:
-            try:
-                review = Review.objects.get(id=review_id)
-            except Review.DoesNotExist:
-                raise serializers.ValidationError("Review does not exist.")
-            
-            if not ReviewResponse.can_respond(user, review):
-                raise serializers.ValidationError(
-                    "Only the store owner can respond to reviews, and only once per review."
-                )
+        if review and not ReviewResponse.can_respond(user, review):
+            raise serializers.ValidationError(
+                "Only the store owner can respond to reviews, and only once per review."
+            )
         
         return data
     

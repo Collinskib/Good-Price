@@ -87,7 +87,10 @@ class User(AbstractUser):
 
     USERNAME_FIELD = 'phone_number'
     REQUIRED_FIELDS = []
-    
+
+    def __str__(self):
+        return self.phone_number or self.username or self.email or f'User {self.pk}'
+
     def generate_referral_code(self):
         """Generate a unique referral code for this user."""
         chars = string.ascii_uppercase + string.digits

@@ -186,11 +186,24 @@ class TestReviewModel:
         assert review.buyer == buyer_user
     
     @pytest.mark.django_db
-    def test_review_rating_choices(self, buyer_user, product, delivered_order_item, store, shipping_address):
+    def test_review_rating_choices(self, buyer_user, product, delivered_order_item, store, shipping_address, category):
         """Test that rating is limited to 1-5"""
-        # Create multiple order items for the same product (different orders)
+        # Reviews are unique per (product, buyer) — use a different product
+        # per rating, each with its own delivered order item.
+        products = [product] + [
+            Product.objects.create(
+                store=store,
+                category=category,
+                name=f'Test Product {i}',
+                slug=f'test-product-{i}',
+                base_price=Decimal('100.00'),
+                stock_quantity=10,
+                is_active=True
+            )
+            for i in range(1, 5)
+        ]
         order_items = [delivered_order_item]
-        for i in range(4):
+        for i in range(1, 5):
             order = Order.objects.create(
                 user=buyer_user,
                 shipping_address=shipping_address,
@@ -202,20 +215,20 @@ class TestReviewModel:
             order_item = OrderItem.objects.create(
                 order=order,
                 store=store,
-                product=product,
-                product_name='Test Product',
-                product_slug='test-product',
+                product=products[i],
+                product_name=f'Test Product {i}',
+                product_slug=f'test-product-{i}',
                 unit_price=Decimal('100.00'),
                 quantity=1,
                 total_price=Decimal('100.00'),
                 status=OrderItem.Status.DELIVERED
             )
             order_items.append(order_item)
-        
+
         # Valid ratings (each with a different order_item)
         for i, rating in enumerate(range(1, 6)):
             review = Review.objects.create(
-                product=product,
+                product=products[i],
                 order_item=order_items[i],
                 buyer=buyer_user,
                 rating=rating,
@@ -434,7 +447,7 @@ class TestReviewAPI:
             comment='Excellent product'
         )
         
-        url = reverse('product-reviews', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
+        url = reverse('catalog:product-reviews', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -444,7 +457,7 @@ class TestReviewAPI:
     def test_create_review_verified_purchase(self, api_client, store, product, buyer_user, delivered_order_item):
         """Test creating a review with verified purchase"""
         api_client.force_authenticate(user=buyer_user)
-        url = reverse('product-review-create', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
+        url = reverse('catalog:product-review-create', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
         
         response = api_client.post(url, {
             'product': product.id,
@@ -468,7 +481,7 @@ class TestReviewAPI:
     def test_cannot_create_review_without_purchase(self, api_client, store, product, buyer_user):
         """Test that user cannot create review without verified purchase"""
         api_client.force_authenticate(user=buyer_user)
-        url = reverse('product-review-create', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
+        url = reverse('catalog:product-review-create', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
         
         response = api_client.post(url, {
             'product': product.id,
@@ -485,7 +498,7 @@ class TestReviewAPI:
         """Test that user cannot create duplicate review for same product"""
         # Create first review
         api_client.force_authenticate(user=buyer_user)
-        url = reverse('product-review-create', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
+        url = reverse('catalog:product-review-create', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
         
         response1 = api_client.post(url, {
             'product': product.id,
@@ -578,7 +591,7 @@ class TestReviewAPI:
         )
         
         # Get summary
-        url = reverse('product-review-summary', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
+        url = reverse('catalog:product-review-summary', kwargs={'store_slug': store.slug, 'product_slug': product.slug})
         response = api_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
@@ -607,7 +620,7 @@ class TestReviewResponseAPI:
         )
         
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('review-response-create', kwargs={'review_id': review.id})
+        url = reverse('catalog:review-response-create', kwargs={'review_id': review.id})
         
         response = api_client.post(url, {
             'review': review.id,
@@ -637,7 +650,7 @@ class TestReviewResponseAPI:
         )
         
         api_client.force_authenticate(user=other_user)
-        url = reverse('review-response-create', kwargs={'review_id': review.id})
+        url = reverse('catalog:review-response-create', kwargs={'review_id': review.id})
         
         response = api_client.post(url, {
             'review': review.id,
@@ -658,7 +671,7 @@ class TestReviewResponseAPI:
         )
         
         api_client.force_authenticate(user=store_owner_user)
-        url = reverse('review-response-create', kwargs={'review_id': review.id})
+        url = reverse('catalog:review-response-create', kwargs={'review_id': review.id})
         
         # First response
         response1 = api_client.post(url, {
@@ -919,7 +932,7 @@ class TestCeleryTasks:
             # Verify send_sms was called
             assert mock_sms.called
             call_args = mock_sms.call_args
-            assert call_args[0][1] == 'SMS test message'
+            assert call_args.kwargs['message'] == 'SMS test message'
             
             # Verify notification status was updated
             notification.refresh_from_db()
@@ -1022,7 +1035,7 @@ class TestSearch:
             is_active=True
         )
         
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url, {'search': 'Wireless'})
         
         assert response.status_code == status.HTTP_200_OK
@@ -1052,7 +1065,7 @@ class TestSearch:
             is_active=True
         )
         
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url, {'search': 'cancelling'})
         
         assert response.status_code == status.HTTP_200_OK
@@ -1073,7 +1086,7 @@ class TestSearch:
             is_active=True
         )
         
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         
         # Search with uppercase
         response = api_client.get(url, {'search': 'WIRELESS'})
@@ -1112,7 +1125,7 @@ class TestBestSellingSort:
             name='Product B',
             slug='product-b',
             description='Product B description',
-            base_price=Decimal('200.00'),
+            base_price=Decimal('100.00'),
             is_active=True
         )
         p3 = Product.objects.create(
@@ -1121,7 +1134,7 @@ class TestBestSellingSort:
             name='Product C',
             slug='product-c',
             description='Product C description',
-            base_price=Decimal('300.00'),
+            base_price=Decimal('100.00'),
             is_active=True
         )
         
@@ -1155,8 +1168,8 @@ class TestBestSellingSort:
                 shipping_address=shipping_address,
                 payment_method=Order.PaymentMethod.MOCK,
                 payment_status=Order.PaymentStatus.PAID,
-                subtotal=Decimal('200.00'),
-                total=Decimal('200.00')
+                subtotal=Decimal('100.00'),
+                total=Decimal('100.00')
             )
             OrderItem.objects.create(
                 order=order,
@@ -1164,9 +1177,9 @@ class TestBestSellingSort:
                 product=p2,
                 product_name='Product B',
                 product_slug='product-b',
-                unit_price=Decimal('200.00'),
+                unit_price=Decimal('100.00'),
                 quantity=1,
-                total_price=Decimal('200.00'),
+                total_price=Decimal('100.00'),
                 status=OrderItem.Status.DELIVERED
             )
         
@@ -1176,8 +1189,8 @@ class TestBestSellingSort:
             shipping_address=shipping_address,
             payment_method=Order.PaymentMethod.MOCK,
             payment_status=Order.PaymentStatus.PAID,
-            subtotal=Decimal('300.00'),
-            total=Decimal('300.00')
+            subtotal=Decimal('100.00'),
+            total=Decimal('100.00')
         )
         OrderItem.objects.create(
             order=order,
@@ -1185,14 +1198,14 @@ class TestBestSellingSort:
             product=p3,
             product_name='Product C',
             product_slug='product-c',
-            unit_price=Decimal('300.00'),
+            unit_price=Decimal('100.00'),
             quantity=1,
-            total_price=Decimal('300.00'),
+            total_price=Decimal('100.00'),
             status=OrderItem.Status.DELIVERED
         )
         
         # Sort by best-selling
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url, {'sort': 'best_selling'})
         
         assert response.status_code == status.HTTP_200_OK
@@ -1270,7 +1283,7 @@ class TestBestSellingSort:
         )
         
         # Sort by best-selling (should consider both quantity and revenue)
-        url = reverse('product-list')
+        url = reverse('catalog:product-list')
         response = api_client.get(url, {'sort': 'best_selling'})
         
         assert response.status_code == status.HTTP_200_OK
