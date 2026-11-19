@@ -86,3 +86,80 @@ jobs:
       with:
         file: ./coverage.xml
         fail_ci_if_error: false
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Tailwind CSS
+        run: |
+          npm ci
+          npm run build:css
+
+      - name: Write rsync exclude list
+        run: |
+          cat > /tmp/rsync-excludes.txt <<'EOF'
+          .git/
+          .github/
+          .env
+          .env.*
+          media/
+          django_cache/
+          staticfiles/
+          tmp/
+          venv/
+          env/
+          node_modules/
+          tests/
+          __pycache__/
+          *.pyc
+          .pytest_cache/
+          htmlcov/
+          .coverage
+          coverage.xml
+          *.zip
+          *.tar.gz
+          *.tgz
+          repomix-output.xml
+          client_secret_*.json
+          ssh
+          ssh.pub
+          password
+          commands
+          changes
+          make_admin.py
+          twilio_2FA_recovery_code.txt
+          Google Pixel*.webp
+          Good Price.zip
+          django_code.zip
+          EOF
+
+      - name: Deploy to cPanel via rsync
+        env:
+          DEPLOY_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          DEPLOY_PORT: ${{ vars.CPANEL_PORT || '22' }}
+        run: |
+          printf '%s\n' "$DEPLOY_KEY" > /tmp/deploy_key
+          chmod 600 /tmp/deploy_key
+          rsync -avzr --delete \
+            --exclude-from=/tmp/rsync-excludes.txt \
+            -e "ssh -i /tmp/deploy_key -p $DEPLOY_PORT -o StrictHostKeyChecking=accept-new" \
+            ./ ${{ vars.CPANEL_USER }}@${{ vars.CPANEL_HOST }}:${{ vars.CPANEL_APP_PATH }}/
+
+      - name: Migrate, collectstatic, restart Passenger
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ vars.CPANEL_HOST }}
+          username: ${{ vars.CPANEL_USER }}
+          key: ${{ secrets.CPANEL_SSH_KEY }}
+          port: ${{ vars.CPANEL_PORT || '22' }}
+          script: |
+            cd ${{ vars.CPANEL_APP_PATH }}
+            source ${{ vars.CPANEL_VENV_PATH }}/bin/activate
+            pip install -r requirements.txt
+            python manage.py migrate --noinput
+            python manage.py collectstatic --noinput
+            mkdir -p tmp && touch tmp/restart.txt
