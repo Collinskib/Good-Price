@@ -80,7 +80,8 @@ def process_uploaded_image(image_file, max_side=2400):
 def make_thumbnail(image_file, max_side=800):
     """
     Create a web-sized thumbnail (max `max_side` px on the longest edge) from
-    an uploaded image file. Returns a JPEG ContentFile, or None on failure.
+    an uploaded image file. Returns a ContentFile — PNG when the source has
+    transparency, JPEG otherwise — or None on failure.
     """
     original_name = Path(getattr(image_file, 'name', 'image.jpg')).name
     try:
@@ -89,15 +90,115 @@ def make_thumbnail(image_file, max_side=800):
         image = ImageOps.exif_transpose(image)
         image.thumbnail((max_side, max_side), Image.LANCZOS)
 
+        has_alpha = (
+            image.mode in ('RGBA', 'LA')
+            or (image.mode == 'P' and 'transparency' in image.info)
+        )
+
         output = io.BytesIO()
-        image.convert('RGB').save(output, format='JPEG', quality=80, optimize=True, progressive=True)
+        if has_alpha:
+            image.save(output, format='PNG', optimize=True)
+            ext = '.png'
+        else:
+            image.convert('RGB').save(output, format='JPEG', quality=80, optimize=True, progressive=True)
+            ext = '.jpg'
         output.seek(0)
         return ContentFile(
             output.read(),
-            name=_replace_extension(Path(original_name).stem + '_thumb', '.jpg'),
+            name=_replace_extension(Path(original_name).stem + '_thumb', ext),
         )
     except Exception as exc:
         logger.warning("Thumbnail generation failed for %s: %s", original_name, exc)
+        return None
+
+
+_U2NETP_URL = (
+    'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx'
+)
+_U2NETP_INPUT_SIZE = 320
+
+_bg_session = None
+
+
+def _ensure_u2netp_model():
+    """Download the u2netp ONNX model (~4.7 MB) on first use."""
+    import urllib.request
+
+    model_dir = Path.home() / '.u2net'
+    model_path = model_dir / 'u2netp.onnx'
+    if model_path.exists() and model_path.stat().st_size > 1_000_000:
+        return model_path
+
+    model_dir.mkdir(parents=True, exist_ok=True)
+    tmp_path = model_path.with_suffix('.part')
+    urllib.request.urlretrieve(_U2NETP_URL, tmp_path)
+    tmp_path.replace(model_path)
+    return model_path
+
+
+def _get_bg_session():
+    """Lazily create the ONNX session so the model only loads when the
+    admin actually clicks Remove BG. u2netp is the lightweight model —
+    much cheaper on shared-hosting CPU/RAM than full u2net."""
+    global _bg_session
+    if _bg_session is None:
+        import onnxruntime as ort
+
+        _bg_session = ort.InferenceSession(
+            str(_ensure_u2netp_model()),
+            providers=['CPUExecutionProvider'],
+        )
+    return _bg_session
+
+
+def remove_background(image_file):
+    """
+    Remove the background from an image by running the u2netp saliency
+    model (the same lightweight model rembg uses). Returns a transparent
+    PNG ContentFile, or None on failure (e.g. onnxruntime not installed or
+    the model could not be downloaded).
+    """
+    original_name = Path(getattr(image_file, 'name', 'image.jpg')).name
+    try:
+        import numpy as np
+
+        image_file.seek(0)
+        content = image_file.read()
+        if not content:
+            return None
+
+        image = Image.open(io.BytesIO(content))
+        image = ImageOps.exif_transpose(image).convert('RGB')
+        original_size = image.size
+
+        # u2netp preprocessing: 320x320, ImageNet normalization, NCHW float32
+        resized = image.resize((_U2NETP_INPUT_SIZE, _U2NETP_INPUT_SIZE), Image.LANCZOS)
+        tensor = np.asarray(resized, dtype=np.float32) / 255.0
+        tensor = (tensor - np.array([0.485, 0.456, 0.406], dtype=np.float32)) \
+            / np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        tensor = tensor.transpose(2, 0, 1)[np.newaxis, :, :, :]
+
+        session = _get_bg_session()
+        input_name = session.get_inputs()[0].name
+        saliency = session.run(None, {input_name: tensor})[0][0, 0]
+
+        span = float(saliency.max() - saliency.min())
+        saliency = (saliency - saliency.min()) / span if span > 1e-8 else saliency
+        mask = Image.fromarray((saliency * 255).astype(np.uint8))
+        mask = mask.resize(original_size, Image.LANCZOS)
+
+        rgba = image.convert('RGBA')
+        rgba.putalpha(mask)
+
+        output = io.BytesIO()
+        rgba.save(output, format='PNG', optimize=True)
+        output.seek(0)
+        return ContentFile(
+            output.read(),
+            name=_replace_extension(Path(original_name).stem + '_nobg', '.png'),
+        )
+    except Exception as exc:
+        logger.warning("Background removal failed for %s: %s", original_name, exc)
         return None
 
 

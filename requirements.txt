@@ -37,6 +37,8 @@ whitenoise>=6.0,<7.0
 # Image handling (Pillow >=11.0.0 is the first release with prebuilt Python 3.13 wheels)
 Pillow>=11.1.0,<13.0.0
 pillow-heif>=1.4.0,<2.0.0  # HEIC/HEIF image support
+onnxruntime>=1.17.0,<2.0.0  # admin "Remove BG" button — runs the u2netp ONNX model for background removal
+numpy>=1.26.0,<3.0.0  # tensor math for the u2netp background-removal model
 
 # QR code generation for receipts
 qrcode>=7.4.2,<8.0.0

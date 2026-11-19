@@ -6,8 +6,8 @@ from django.contrib import admin, messages
 from django.db import transaction
 from django.forms.models import modelform_factory
 from django.http import HttpResponseRedirect, JsonResponse
-from django.shortcuts import redirect, render
-from django.urls import path
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
@@ -84,6 +84,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = [
         'name',
         'primary_image_tag',
+        'remove_bg_button',
         'store',
         'category',
         'description',
@@ -131,6 +132,7 @@ class ProductAdmin(admin.ModelAdmin):
         my_urls = [
             path('import-json/', self.admin_site.admin_view(self.import_json_view), name='catalog_product_import_json'),
             path('import-json/confirm/', self.admin_site.admin_view(self.import_json_confirm_view), name='catalog_product_import_json_confirm'),
+            path('<int:product_id>/remove-bg/', self.admin_site.admin_view(self.remove_bg_view), name='catalog_product_remove_bg'),
         ]
         return my_urls + urls
 
@@ -156,6 +158,49 @@ class ProductAdmin(admin.ModelAdmin):
             )
         return '-'
     primary_image_tag.short_description = 'Image'
+
+    def remove_bg_button(self, obj):
+        primary = obj.images.filter(is_primary=True).first() or obj.images.first()
+        if not primary or not primary.image_file:
+            return '-'
+        url = reverse('admin:catalog_product_remove_bg', args=[obj.pk])
+        return format_html(
+            '<a class="button" style="white-space: nowrap;" href="{}" '
+            'onclick="return confirm(\'Remove the background from the primary image of {}? The processed version replaces the current image.\');">'
+            'Remove BG</a>',
+            url,
+            obj.name.replace("'", "\\'")
+        )
+    remove_bg_button.short_description = 'BG'
+
+    def remove_bg_view(self, request, product_id):
+        from good_price.image_utils import make_thumbnail, remove_background
+
+        product = get_object_or_404(Product, pk=product_id)
+        image = product.images.filter(is_primary=True).first() or product.images.first()
+
+        if not image or not image.image_file:
+            self.message_user(request, 'This product has no uploaded image to process.', messages.WARNING)
+        else:
+            result = remove_background(image.image_file)
+            if not result:
+                self.message_user(request, 'Background removal failed — check the server logs.', messages.ERROR)
+            else:
+                image.image_file.save(result.name, result, save=False)
+                thumb = make_thumbnail(image.image_file)
+                if thumb:
+                    image.thumbnail.save(thumb.name, thumb, save=False)
+                image.save()
+                self.message_user(
+                    request,
+                    f'Removed the background from the primary image of "{product.name}".',
+                    messages.SUCCESS,
+                )
+
+        referer = request.META.get('HTTP_REFERER')
+        if referer:
+            return HttpResponseRedirect(referer)
+        return redirect('admin:catalog_product_changelist')
 
     # ------------------------------------------------------------------
     # JSON export
