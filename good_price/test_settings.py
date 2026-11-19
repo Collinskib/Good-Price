@@ -47,3 +47,7 @@ SOCIALACCOUNT_PROVIDERS = {
 
 # Register the Google provider so simulated social logins resolve it.
 INSTALLED_APPS = INSTALLED_APPS + ['allauth.socialaccount.providers.google']
+
+# Let WhiteNoise resolve files straight from static/ in tests so no
+# collectstatic step is needed (CI has none).
+WHITENOISE_USE_FINDERS = True
