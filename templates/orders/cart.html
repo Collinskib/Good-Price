@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Shopping Cart - Good Price{% endblock %}
+{% block title %}Shopping Cart - Geopa Phone accessories Kenya{% endblock %}
 
 {% block content %}
 <div class="min-h-[calc(100vh-16rem)] bg-gray-50">
@@ -56,7 +56,7 @@
                                              itemId: {{ item.id }},
                                              price: {{ item.price }},
                                              storeId: {{ store_group.store.id }},
-                                             minQuantity: {% if item.purchase_type == 'wholesale' %}{{ item.product.wholesale_minimum_quantity }}{% else %}1{% endif %},
+                                             minQuantity: {% if item.purchase_type == 'wholesale' %}{{ item.product.get_min_order_quantity }}{% else %}1{% endif %},
                                              maxStock: {% if item.product.always_in_stock or item.variant and item.variant.product.always_in_stock %}9999{% else %}{{ item.variant.stock_quantity|default:item.product.stock_quantity }}{% endif %},
                                              removed: false,
                                              selected: {{ item.selected_for_checkout|yesno:'true,false' }},

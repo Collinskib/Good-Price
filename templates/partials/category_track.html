@@ -2,7 +2,7 @@
     <a href='{% url 'catalog:category' category.slug %}'
        class='category-card group relative flex-shrink-0 w-36 md:w-44 aspect-[3/4] rounded-xl shadow-md border border-slate-100 overflow-hidden snap-start'>
         {% if category.image %}
-            <img src='{{ category.image }}' alt='{{ category.name }}' class='category-card-image absolute inset-0 w-full h-full object-cover' loading='lazy' decoding='async'>
+            <img src='{% if category.thumbnail %}{{ category.thumbnail.url }}{% else %}{{ category.image }}{% endif %}' alt='{{ category.name }}' class='category-card-image absolute inset-0 w-full h-full object-cover' loading='lazy' decoding='async'>
         {% else %}
             <div class='category-card-image absolute inset-0 w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20 text-primary'>
                 <span class='text-4xl md:text-5xl font-bold'>{{ category.name|first|upper }}</span>

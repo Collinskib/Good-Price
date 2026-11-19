@@ -2,17 +2,12 @@ from urllib.parse import quote
 from decimal import Decimal
 
 from django import template
-from django.conf import settings
 from django.urls import reverse
 
 
 register = template.Library()
 
 DEFAULT_WHATSAPP_NUMBER = '254728288643'
-
-# Multiplier applied to orders below the minimum order amount. Shared by the
-# WhatsApp message builders and the on-the-fly order PDF so totals always match.
-MIN_ORDER_MULTIPLIER = Decimal('1.20')
 
 
 def _build_whatsapp_url(message, phone_number=None):
@@ -21,33 +16,19 @@ def _build_whatsapp_url(message, phone_number=None):
     return f"https://wa.me/{phone_number}?text={encoded_message}"
 
 
-def _min_order_price():
-    return getattr(settings, 'MINIMUM_ORDER_PRICE', 5000)
-
-
 def quote_rows(rows):
     """
-    Price a list of (product, variant, quantity, base_unit_price) rows using
-    the below-minimum-order multiplier. Returns (lines, total, surcharge_applied)
-    where each line is a dict: product, variant, name, quantity, unit_price,
-    line_total. Shared by the WhatsApp message builders and the order PDF view
-    so both always calculate the same numbers.
+    Price a list of (product, variant, quantity, base_unit_price) rows.
+    Returns (lines, total) where each line is a dict: product, variant, name,
+    quantity, unit_price, line_total. Shared by the WhatsApp message builders
+    and the order PDF view so both always calculate the same numbers.
     """
     rows = list(rows)
-    base_subtotal = sum(
-        (base_price * quantity for _p, _v, quantity, base_price in rows),
-        Decimal('0'),
-    )
-    multiplier = (
-        MIN_ORDER_MULTIPLIER
-        if base_subtotal < _min_order_price()
-        else Decimal('1')
-    )
 
     lines = []
     total = Decimal('0')
     for product, variant, quantity, base_price in rows:
-        unit_price = (base_price * multiplier).quantize(Decimal('0.01'))
+        unit_price = base_price.quantize(Decimal('0.01'))
         line_total = (unit_price * quantity).quantize(Decimal('0.01'))
         total += line_total
         lines.append({
@@ -59,7 +40,7 @@ def quote_rows(rows):
             'unit_price': unit_price,
             'line_total': line_total,
         })
-    return lines, total, multiplier != 1
+    return lines, total
 
 
 def format_order_items_param(rows):
@@ -126,15 +107,15 @@ def build_product_whatsapp_url(product, request=None, variant=None):
         variant.get_price('wholesale') if variant
         else product.get_price('wholesale')
     )
-    min_qty = product.wholesale_minimum_quantity or 1
-    lines, minimum_total, _ = quote_rows([
+    min_qty = product.get_min_order_quantity('wholesale')
+    lines, minimum_total = quote_rows([
         (product, variant, min_qty, base_price)
     ])
     price = lines[0]['unit_price']
 
     message = (
         f"Hi! I came across \"{product_name}\" from {store_name} on "
-        f"Good Price Wholesale Suppliers and I am very interested in placing an order.\n\n"
+        f"Geopa Phone accessories Kenya and I am very interested in placing an order.\n\n"
         f"Product: {product_url}\n"
         f"Price per unit: KES {price}\n"
         f"Minimum order: {min_qty} (total KES {minimum_total})"
@@ -156,7 +137,7 @@ def build_product_whatsapp_url(product, request=None, variant=None):
 def build_cart_whatsapp_url(cart, request=None):
     """
     Build a WhatsApp link listing the cart's currently selected items and
-    their total. Applies the same below-minimum surcharge used at checkout.
+    their total.
     """
     items = [
         item for item in
@@ -166,7 +147,7 @@ def build_cart_whatsapp_url(cart, request=None):
     if not items:
         return None
 
-    lines, total, _ = quote_rows([
+    lines, total = quote_rows([
         (item.product, item.variant, item.quantity, item.price)
         for item in items
     ])
@@ -178,7 +159,7 @@ def build_cart_whatsapp_url(cart, request=None):
     )
 
     message = (
-        "Hi! I'd like to place an order on Good Price Wholesale Suppliers.\n\n"
+        "Hi! I'd like to place an order on Geopa Phone accessories Kenya.\n\n"
         f"Items:\n{item_lines}\n\n"
         f"Total: KES {total}"
     )

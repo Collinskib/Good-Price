@@ -210,11 +210,7 @@ class CartItemAddView(APIView):
         if variant_id:
             variant = get_object_or_404(ProductVariant, pk=variant_id)
         
-        minimum_order_quantity = (
-            product.wholesale_minimum_quantity
-            if purchase_type == Order.PurchaseType.WHOLESALE
-            else 1
-        )
+        minimum_order_quantity = product.get_min_order_quantity(purchase_type)
         if quantity < minimum_order_quantity:
             return Response(
                 {'error': f'Minimum order quantity is {minimum_order_quantity}'},
@@ -287,11 +283,7 @@ class CartItemUpdateView(APIView):
         if quantity is not None:
             quantity = int(quantity)
             purchase_type = cart_item.purchase_type
-            minimum_order_quantity = (
-                cart_item.product.wholesale_minimum_quantity
-                if purchase_type == Order.PurchaseType.WHOLESALE
-                else 1
-            )
+            minimum_order_quantity = cart_item.product.get_min_order_quantity(purchase_type)
             if quantity < minimum_order_quantity:
                 return Response(
                     {'error': f'Minimum order quantity is {minimum_order_quantity}'},
@@ -476,11 +468,7 @@ class OrderCreateAPIView(APIView):
                 if variant_id:
                     variant = get_object_or_404(ProductVariant, pk=variant_id)
 
-                minimum_order_quantity = (
-                    product.wholesale_minimum_quantity
-                    if purchase_type == Order.PurchaseType.WHOLESALE
-                    else 1
-                )
+                minimum_order_quantity = product.get_min_order_quantity(purchase_type)
                 if quantity < minimum_order_quantity:
                     raise ValueError(
                         f"Minimum order quantity for {product.name} is {minimum_order_quantity}"
@@ -517,8 +505,7 @@ class OrderCreateAPIView(APIView):
                 purchase_type=purchase_type,
                 customer_notes=request.data.get('customer_notes', ''),
                 user=request.user,
-                auto_pay_mock=False,
-                allow_surcharge=True
+                auto_pay_mock=False
             )
         except ValueError as e:
             temp_cart.delete()
@@ -900,8 +887,8 @@ def order_pdf_view(request):
     if not rows:
         return HttpResponseBadRequest('No valid items')
 
-    lines, total, surcharge_applied = quote_rows(rows)
-    pdf_bytes = build_order_pdf(lines, total, surcharge_applied=surcharge_applied)
+    lines, total = quote_rows(rows)
+    pdf_bytes = build_order_pdf(lines, total)
 
     response = HttpResponse(pdf_bytes, content_type='application/pdf')
     response['Content-Disposition'] = 'attachment; filename="good-price-order.pdf"'
@@ -1245,11 +1232,7 @@ class CartItemUpdateAPIView(APIView):
         if quantity is not None:
             quantity = int(quantity)
             purchase_type = cart_item.purchase_type
-            minimum_order_quantity = (
-                cart_item.product.wholesale_minimum_quantity
-                if purchase_type == Order.PurchaseType.WHOLESALE
-                else 1
-            )
+            minimum_order_quantity = cart_item.product.get_min_order_quantity(purchase_type)
             if quantity < minimum_order_quantity:
                 return Response(
                     {'error': f'Minimum order quantity is {minimum_order_quantity}'},
@@ -1745,11 +1728,7 @@ class GuestCartView(APIView):
         if variant_id:
             variant = get_object_or_404(ProductVariant, pk=variant_id)
         
-        minimum_order_quantity = (
-            product.wholesale_minimum_quantity
-            if purchase_type == Order.PurchaseType.WHOLESALE
-            else 1
-        )
+        minimum_order_quantity = product.get_min_order_quantity(purchase_type)
         if quantity < minimum_order_quantity:
             return Response(
                 {'error': f'Minimum order quantity is {minimum_order_quantity}'},
@@ -1828,11 +1807,7 @@ class GuestCartItemView(APIView):
         if quantity is not None:
             quantity = int(quantity)
             purchase_type = cart_item.purchase_type
-            minimum_order_quantity = (
-                cart_item.product.wholesale_minimum_quantity
-                if purchase_type == Order.PurchaseType.WHOLESALE
-                else 1
-            )
+            minimum_order_quantity = cart_item.product.get_min_order_quantity(purchase_type)
             if quantity < minimum_order_quantity:
                 return Response(
                     {'error': f'Minimum order quantity is {minimum_order_quantity}'},

@@ -393,7 +393,8 @@ POINTS_VALUE = 1.00   # 1 point = KES 1.00
 
 # Customer type enforcement
 
-# Minimum order value (KES) that must be met before checkout is allowed
-MINIMUM_ORDER_PRICE = 5000
+# Site-wide minimum number of units per order line for wholesale purchases.
+# A product's own wholesale_minimum_quantity can require more, never less.
+MINIMUM_ORDER_QUANTITY = 5
 
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'

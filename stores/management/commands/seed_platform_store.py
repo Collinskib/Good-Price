@@ -36,9 +36,9 @@ class Command(BaseCommand):
         # Create the platform store
         platform_store = Store.objects.create(
             owner=platform_user,
-            name='Good Price Platform',
+            name='Geopa Platform',
             slug='good-price-platform',
-            description='The official Good Price platform store. All platform-owned products are sold through this store.',
+            description='The official Geopa Phone accessories Kenya platform store. All platform-owned products are sold through this store.',
             store_type=Store.StoreType.PLATFORM,
             status=Store.Status.APPROVED,
             commission_rate=0,

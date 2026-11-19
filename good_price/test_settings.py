@@ -29,6 +29,6 @@ CACHES = {'default': {'BACKEND': 'django.core.cache.backends.dummy.DummyCache'}}
 # Use plain static storage in tests (no need for hashed/collectstatic).
 STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 
-# Disable the production minimum order threshold in tests so low-value
-# checkout fixtures continue to work.
-MINIMUM_ORDER_PRICE = 0
+# Disable the production per-line quantity floor so low-quantity cart
+# fixtures continue to work.
+MINIMUM_ORDER_QUANTITY = 1

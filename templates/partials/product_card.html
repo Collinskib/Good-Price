@@ -71,7 +71,7 @@
                     <span class="text-base font-bold text-gray-900">{{ product.wholesale_price|default:product.base_price|kes }}</span>
                     <span class="text-[10px] text-gray-500">/ wholesale</span>
                 </div>
-                <div class="text-[10px] text-gray-500">Min: {{ product.wholesale_minimum_quantity }}</div>
+                <div class="text-[10px] text-gray-500">Min: {{ product.get_min_order_quantity }}</div>
             </div>
 
             <div class="product-card-actions flex flex-wrap items-start gap-1.5">
@@ -117,7 +117,7 @@
                       }">
                     {% csrf_token %}
                     <input type="hidden" name="product_id" value="{{ product.id }}">
-                    <input type="hidden" name="quantity" value="{% if user_can_wholesale %}{{ product.wholesale_minimum_quantity|default:1 }}{% else %}1{% endif %}">
+                    <input type="hidden" name="quantity" value="{% if user_can_wholesale %}{{ product.get_min_order_quantity }}{% else %}1{% endif %}">
                     <input type="hidden" name="purchase_type" value="{{ default_purchase_type }}">
 
                     <button type="submit" name="action" value="add_to_cart"

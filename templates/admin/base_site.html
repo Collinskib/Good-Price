@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% load i18n static %}
 
-{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Good Price Wholesale Suppliers site admin') }}{% endblock %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Geopa Phone accessories Kenya site admin') }}{% endblock %}
 
 {% block extrastyle %}
 <link rel="stylesheet" href="{% static 'admin/css/custom_admin.css' %}">
@@ -50,7 +50,7 @@
 
 {% block branding %}
 <div id="site-name">
-    <a href="{% url 'admin:index' %}">{{ site_header|default:_('Good Price Wholesale Suppliers Administration') }}</a>
+    <a href="{% url 'admin:index' %}">{{ site_header|default:_('Geopa Phone accessories Kenya Administration') }}</a>
 </div>
 {% if user.is_anonymous %}
   {% include "admin/color_theme_toggle.html" %}

@@ -609,8 +609,7 @@ def create_order_from_cart(cart, shipping_address, billing_address=None,
                            payment_method=Order.PaymentMethod.COD,
                            customer_notes='', user=None, guest_email=None,
                            auto_pay_mock=True,
-                           purchase_type=Order.PurchaseType.WHOLESALE,
-                           allow_surcharge=False):
+                           purchase_type=Order.PurchaseType.WHOLESALE):
     """
     Create an order from a cart, splitting items by store.
     
@@ -649,21 +648,8 @@ def create_order_from_cart(cart, shipping_address, billing_address=None,
             )
             base_unit_prices[cart_item.id] = unit_price
             base_subtotal += unit_price * cart_item.quantity
-        
-        minimum_order_price = getattr(settings, 'MINIMUM_ORDER_PRICE', 5000)
-        if base_subtotal < minimum_order_price:
-            if allow_surcharge:
-                # Apply a 20% surcharge to orders below the minimum threshold
-                surcharge_multiplier = Decimal('1.20')
-            else:
-                raise ValueError(
-                    f"Minimum order amount is KES {minimum_order_price}. "
-                    f"Your current subtotal is KES {base_subtotal}."
-                )
-        else:
-            surcharge_multiplier = Decimal('1')
-        
-        subtotal = base_subtotal * surcharge_multiplier
+
+        subtotal = base_subtotal
         total = subtotal + shipping_total + tax_total - discount_total
         
         order = Order.objects.create(
@@ -695,11 +681,7 @@ def create_order_from_cart(cart, shipping_address, billing_address=None,
             store = items[0].store
             for cart_item in items:
                 # Use wholesale minimum for wholesale orders; retail has no minimum beyond 1.
-                minimum_order_quantity = (
-                    cart_item.product.wholesale_minimum_quantity
-                    if purchase_type == Order.PurchaseType.WHOLESALE
-                    else 1
-                )
+                minimum_order_quantity = cart_item.product.get_min_order_quantity(purchase_type)
                 if cart_item.quantity < minimum_order_quantity:
                     raise ValueError(
                         f"Minimum order quantity for {cart_item.get_product_name()} "
@@ -714,7 +696,7 @@ def create_order_from_cart(cart, shipping_address, billing_address=None,
                         f"(requested: {cart_item.quantity}, available: {available_stock})"
                     )
                 
-                unit_price = base_unit_prices[cart_item.id] * surcharge_multiplier
+                unit_price = base_unit_prices[cart_item.id]
                 total_price = unit_price * cart_item.quantity
                 order_item = OrderItem.objects.create(
                     order=order,

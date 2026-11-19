@@ -135,7 +135,7 @@ class OTPRequestView(APIView):
         from notifications.sms_backends import send_sms
         result = send_sms(
             otp.phone_number,
-            f'Your Good Price verification code is {otp.code}. '
+            f'Your Geopa Phone accessories Kenya verification code is {otp.code}. '
             f'It expires in {getattr(settings, "PHONE_OTP_TTL_MINUTES", 10)} minutes.',
         )
         self._record_send(request, otp.phone_number, purpose)

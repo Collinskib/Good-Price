@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Good Price Accessories — Shop Smart, Save More{% endblock %}
-{% block meta_description %}Shop Good Price for top-quality phone accessories, chargers, cables, earphones, and home gadgets at affordable prices.{% endblock %}
+{% block title %}Geopa Phone accessories Kenya — Shop Smart, Save More{% endblock %}
+{% block meta_description %}Shop Geopa Phone accessories Kenya for top-quality phone accessories, chargers, cables, earphones, and home gadgets at affordable prices.{% endblock %}
 {% block meta_keywords %}accessories, chargers, cables, earphones, power banks, electricals, gas cookers, Kenya{% endblock %}
-{% block og_title %}Good Price Accessories — Shop Smart, Save More{% endblock %}
+{% block og_title %}Geopa Phone accessories Kenya — Shop Smart, Save More{% endblock %}
 {% block og_description %}Top Quality Products | Affordable Prices | Trusted by Thousands{% endblock %}
 
 {% block content %}
@@ -52,7 +52,7 @@
       <div class="hero2col:col-span-7 overflow-hidden">
         <picture>
           <source srcset="/media/gp2.webp" type="image/webp">
-          <img src="/media/gp2.png" alt="Good Price Accessories" class="hero-mask w-full h-auto hero2col:max-h-80 hero2col:object-contain" width="943" height="404" fetchpriority="high" decoding="async">
+          <img src="/media/gp2.png" alt="Geopa Phone accessories Kenya" class="hero-mask w-full h-auto hero2col:max-h-80 hero2col:object-contain" width="943" height="404" fetchpriority="high" decoding="async">
         </picture>
       </div>
     </div>
@@ -72,7 +72,7 @@
       {% for category in categories %}
         <a href="{% url 'catalog:category' category.slug %}" class="category-card relative block overflow-hidden rounded-xl h-36 md:h-44 shadow-sm group">
           {% if category.image or category.image_file %}
-            <img src="{% if category.image %}{{ category.image }}{% else %}{{ category.image_file.url }}{% endif %}" alt="{{ category.name }}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" decoding="async">
+            <img src="{% if category.thumbnail %}{{ category.thumbnail.url }}{% elif category.image %}{{ category.image }}{% else %}{{ category.image_file.url }}{% endif %}" alt="{{ category.name }}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" decoding="async">
           {% else %}
             <div class="absolute inset-0 bg-primary/10 flex items-center justify-center">
               <span class="text-5xl md:text-6xl font-bold text-primary/30">{{ category.name|first|upper }}</span>

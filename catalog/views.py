@@ -259,37 +259,37 @@ class ProductListView(generics.ListAPIView):
                     Q(name__icontains=search) | Q(description__icontains=search)
                 )
         
-        # Sort
+        # Sort (offer products always come first)
         sort = self.request.query_params.get('sort')
         if sort:
             if sort == 'price':
-                queryset = queryset.order_by('base_price')
+                queryset = queryset.order_by('-is_on_offer', 'base_price')
             elif sort == '-price':
-                queryset = queryset.order_by('-base_price')
+                queryset = queryset.order_by('-is_on_offer', '-base_price')
             elif sort == 'newest':
-                queryset = queryset.order_by('-created_at')
+                queryset = queryset.order_by('-is_on_offer', '-created_at')
             elif sort == '-newest':
-                queryset = queryset.order_by('created_at')
+                queryset = queryset.order_by('-is_on_offer', 'created_at')
             elif sort == 'best_selling':
                 # Implement best-selling using real order data
                 # Sort by revenue first, then by quantity as tiebreaker
                 from django.db.models import Count, Sum
                 from orders.models import OrderItem
-                
+
                 queryset = queryset.annotate(
                     total_sold=Count('order_items', filter=Q(order_items__status=OrderItem.Status.DELIVERED)),
                     total_revenue=Sum('order_items__total_price', filter=Q(order_items__status=OrderItem.Status.DELIVERED))
-                ).order_by('-total_revenue', '-total_sold')
+                ).order_by('-is_on_offer', '-total_revenue', '-total_sold')
             elif sort == '-best_selling':
                 # Reverse best-selling (least sold first)
                 from django.db.models import Count, Sum
                 from orders.models import OrderItem
-                
+
                 queryset = queryset.annotate(
                     total_sold=Count('order_items', filter=Q(order_items__status=OrderItem.Status.DELIVERED))
-                ).order_by('total_sold')
+                ).order_by('-is_on_offer', 'total_sold')
         else:
-            queryset = queryset.order_by('-created_at')
+            queryset = queryset.order_by('-is_on_offer', '-created_at')
         
         return queryset
 
@@ -936,7 +936,7 @@ def home(request):
         average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True)),
         order_count=Count('order_items'),
         popularity=F('review_count') + F('order_count')
-    ).order_by('-popularity', '-created_at')
+    ).order_by('-is_on_offer', '-popularity', '-created_at')
 
     featured_products = all_products[:10]  # used for "handpicked" fallback below
 
@@ -1004,7 +1004,7 @@ def home(request):
             average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True)),
             order_count=Count('order_items'),
             popularity=F('review_count') + F('order_count')
-        ).order_by('-popularity', '-created_at')[:10])
+        ).order_by('-is_on_offer', '-popularity', '-created_at')[:10])
     
     if not top_picks:
         top_picks = featured_products[:10]
@@ -1061,23 +1061,23 @@ def category_browse(request, category_slug=None):
             Q(name__icontains=q) | Q(description__icontains=q)
         )
     
-    # Apply sorting
+    # Apply sorting (offer products always come first)
     if sort == 'price':
-        products = products.order_by('base_price')
+        products = products.order_by('-is_on_offer', 'base_price')
     elif sort == '-price':
-        products = products.order_by('-base_price')
+        products = products.order_by('-is_on_offer', '-base_price')
     elif sort == 'newest':
-        products = products.order_by('-created_at')
+        products = products.order_by('-is_on_offer', '-created_at')
     elif sort == '-newest':
-        products = products.order_by('created_at')
+        products = products.order_by('-is_on_offer', 'created_at')
     elif sort == 'best_selling':
         from orders.models import OrderItem
         products = products.annotate(
             total_sold=Count('order_items', filter=Q(order_items__status=OrderItem.Status.DELIVERED)),
             total_revenue=Sum('order_items__total_price', filter=Q(order_items__status=OrderItem.Status.DELIVERED))
-        ).order_by('-total_revenue', '-total_sold')
+        ).order_by('-is_on_offer', '-total_revenue', '-total_sold')
     else:
-        products = products.order_by('-created_at')
+        products = products.order_by('-is_on_offer', '-created_at')
     
     # Optimize queries and annotate review stats for product cards
     products = products.select_related('store', 'category').prefetch_related('images', 'variants').annotate(
@@ -1166,12 +1166,12 @@ def search_results(request):
             Q(search_vector=search_query) | 
             Q(name__icontains=query) | 
             Q(description__icontains=query)
-        ).order_by('-search_rank', '-search_similarity')
+        ).order_by('-is_on_offer', '-search_rank', '-search_similarity')
     else:
         # Fall back to simple icontains
         products = products.filter(
             Q(name__icontains=query) | Q(description__icontains=query)
-        ).order_by('-created_at')
+        ).order_by('-is_on_offer', '-created_at')
     
     # Optimize queries and annotate review stats for product cards
     products = products.select_related('store', 'category').prefetch_related('images', 'variants').annotate(
@@ -1270,7 +1270,7 @@ def store_profile(request, store_slug):
     ).select_related('store', 'category').prefetch_related('images').annotate(
         review_count=Count('reviews', filter=Q(reviews__is_approved=True)),
         average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True))
-    ).order_by('-created_at')
+    ).order_by('-is_on_offer', '-created_at')
 
     # Paginate products
     paginator = Paginator(products, 12)

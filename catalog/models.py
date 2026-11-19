@@ -53,6 +53,14 @@ class Category(models.Model):
         help_text="Upload a category image. Its URL will be stored in the Image URL field."
     )
 
+    thumbnail = models.ImageField(
+        upload_to='category_images/thumbs/%Y/%m/%d/',
+        max_length=500,
+        blank=True,
+        default='',
+        help_text="Auto-generated web-sized thumbnail used in category listings."
+    )
+
     is_active = models.BooleanField(
         default=True,
         db_index=True,
@@ -94,6 +102,9 @@ class Category(models.Model):
         if self.image_file:
             if not getattr(self.image_file, '_committed', False):
                 self.image_file = process_uploaded_image(self.image_file)
+                thumb = make_thumbnail(self.image_file)
+                if thumb:
+                    self.thumbnail = thumb
             super().save(*args, **kwargs)
             image_url = self.image_file.url
             if self.image != image_url:
@@ -289,6 +300,17 @@ class Product(models.Model):
             return self.base_price
         return self.retail_price if self.retail_price is not None else self.base_price
     
+    def get_min_order_quantity(self, purchase_type='wholesale'):
+        """Effective minimum quantity per order line. The site-wide floor is
+        settings.MINIMUM_ORDER_QUANTITY for wholesale; a product may require
+        more but never less."""
+        if purchase_type == 'wholesale':
+            return max(
+                self.wholesale_minimum_quantity or 1,
+                getattr(settings, 'MINIMUM_ORDER_QUANTITY', 1),
+            )
+        return 1
+
     def get_available_stock(self):
         """Get available stock for checkout/cart. Returns None if unlimited."""
         if self.always_in_stock:

@@ -15,7 +15,7 @@ from reportlab.platypus import (
     Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 
-# Good Price brand palette (tailwind.config.js)
+# Geopa Phone accessories Kenya brand palette (tailwind.config.js)
 PRIMARY = colors.HexColor('#10B981')
 SECONDARY = colors.HexColor('#064E3B')
 ACCENT = colors.HexColor('#4ADE80')
@@ -125,7 +125,7 @@ def _scaled_image(source, max_w=16 * mm, max_h=16 * mm):
         return None
 
 
-def build_order_pdf(lines, total, surcharge_applied=False, order=None):
+def build_order_pdf(lines, total, order=None):
     """
     Render a branded order-summary PDF and return the PDF bytes. Nothing is
     stored.
@@ -143,8 +143,8 @@ def build_order_pdf(lines, total, surcharge_applied=False, order=None):
         rightMargin=18 * mm,
         topMargin=16 * mm,
         bottomMargin=16 * mm,
-        title='Good Price — Order Summary',
-        author='Good Price Wholesale Suppliers',
+        title='Geopa Phone accessories Kenya — Order Summary',
+        author='Geopa Phone accessories Kenya',
     )
 
     story = []
@@ -154,7 +154,7 @@ def build_order_pdf(lines, total, surcharge_applied=False, order=None):
     logo = _scaled_image(logo_path, 14 * mm, 14 * mm)
     brand_block = [
         Paragraph(
-            'GOOD PRICE <font color="#4ADE80">WHOLESALE SUPPLIERS</font>',
+            'GEOPA PHONE <font color="#4ADE80">ACCESSORIES KENYA</font>',
             _brand,
         ),
         Paragraph('Order Summary', _tagline),
@@ -265,25 +265,14 @@ def build_order_pdf(lines, total, surcharge_applied=False, order=None):
     )
     story.append(table)
 
-    if surcharge_applied:
-        story.append(Spacer(1, 3 * mm))
-        story.append(Paragraph(
-            '* Prices include a 20%% adjustment for orders below the '
-            'KES %s minimum order amount.'
-            % '{:,.0f}'.format(
-                getattr(settings, 'MINIMUM_ORDER_PRICE', 5000)
-            ),
-            _note,
-        ))
-
     story.append(Spacer(1, 10 * mm))
     if order is not None:
         footer_note = (
-            'Good Price Wholesale Suppliers &bull; WhatsApp +254 728 288 643'
+            'Geopa Phone accessories Kenya &bull; WhatsApp +254 728 288 643'
         )
     else:
         footer_note = (
-            'Good Price Wholesale Suppliers &bull; WhatsApp +254 728 288 643<br/>'
+            'Geopa Phone accessories Kenya &bull; WhatsApp +254 728 288 643<br/>'
             'This is an order request summary — final prices and availability '
             'are confirmed by the seller.'
         )

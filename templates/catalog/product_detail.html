@@ -2,14 +2,14 @@
 {% load seo_extras %}
 {% load whatsapp_tags %}
 
-{% block title %}{{ product.name }} — Good Price{% endblock %}
-{% block meta_description %}Buy {{ product.name }} at KES {{ product.get_min_price|stringformat:".2f" }} from {{ product.store.name }} on Good Price. {{ product.description|default:product.name|striptags|truncatewords:25 }}{% endblock %}
-{% block meta_keywords %}{{ product.name }}, {{ product.store.name }}, {{ product.category.name|default:"" }}, wholesale, Kenya, Good Price{% endblock %}
-{% block og_title %}{{ product.name }} — Good Price{% endblock %}
+{% block title %}{{ product.name }} — Geopa Phone accessories Kenya{% endblock %}
+{% block meta_description %}Buy {{ product.name }} at KES {{ product.get_min_price|stringformat:".2f" }} from {{ product.store.name }} on Geopa Phone accessories Kenya. {{ product.description|default:product.name|striptags|truncatewords:25 }}{% endblock %}
+{% block meta_keywords %}{{ product.name }}, {{ product.store.name }}, {{ product.category.name|default:"" }}, wholesale, Kenya, Geopa Phone accessories Kenya{% endblock %}
+{% block og_title %}{{ product.name }} — Geopa Phone accessories Kenya{% endblock %}
 {% block og_description %}{{ product.description|default:product.name|striptags|truncatewords:30 }}{% endblock %}
 {% block og_type %}product{% endblock %}
-{% block og_image %}{% with pi=product.get_primary_image_url|absolute_uri:request %}{% if pi %}{{ pi }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price{% endif %}{% endwith %}{% endblock %}
-{% block twitter_image %}{% with pi=product.get_primary_image_url|absolute_uri:request %}{% if pi %}{{ pi }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price{% endif %}{% endwith %}{% endblock %}
+{% block og_image %}{% with pi=product.get_primary_image_url|absolute_uri:request %}{% if pi %}{{ pi }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Geopa+Phone+Accessories{% endif %}{% endwith %}{% endblock %}
+{% block twitter_image %}{% with pi=product.get_primary_image_url|absolute_uri:request %}{% if pi %}{{ pi }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Geopa+Phone+Accessories{% endif %}{% endwith %}{% endblock %}
 {% block canonical %}{{ request.scheme }}://{{ request.get_host }}{% url 'catalog:product_detail' product.store.slug product.slug %}{% endblock %}
 
 {% block extra_head %}
@@ -23,7 +23,7 @@
   "@context": "https://schema.org",
   "@type": "Product",
   "name": {{ product.name|json }},
-  "image": {{ product_image|default:"https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price"|json }},
+  "image": {{ product_image|default:"https://placehold.co/1200x630/2563eb/ffffff?text=Geopa+Phone+Accessories"|json }},
   "description": {{ product_description|json }},
   "sku": {{ product.id|json }},
   "brand": {
@@ -151,8 +151,8 @@
                 retailPrice: '{{ product.retail_price|default:product.base_price }}',
                 wholesalePrice: '{{ product.wholesale_price|default:product.base_price }}',
                 minRetailQty: 1,
-                minWholesaleQty: {{ product.wholesale_minimum_quantity }},
-                quantity: {% if user_can_wholesale %}{{ product.wholesale_minimum_quantity|default:1 }}{% else %}1{% endif %},
+                minWholesaleQty: {{ product.get_min_order_quantity }},
+                quantity: {% if user_can_wholesale %}{{ product.get_min_order_quantity }}{% else %}1{% endif %},
                 selectedVariant: '',
                 selectedVariantRetail: '{{ product.retail_price|default:product.base_price }}',
                 selectedVariantWholesale: '{{ product.wholesale_price|default:product.base_price }}',
@@ -193,7 +193,7 @@
                         KES {{ product.wholesale_price|default:product.base_price }}
                     </span>
                     <div class="text-sm text-gray-600 mt-1">
-                        Wholesale price (min {{ product.wholesale_minimum_quantity }})
+                        Wholesale price (min {{ product.get_min_order_quantity }})
                     </div>
                 </div>
 
@@ -221,7 +221,7 @@
                         <h3 class="text-sm font-medium text-gray-900 mb-2">Purchase Type</h3>
                         <div class="border rounded-lg p-3 bg-gray-50">
                             <div class="font-medium text-sm">Wholesale</div>
-                            <div class="text-sm text-gray-600">Minimum order {{ product.wholesale_minimum_quantity }}</div>
+                            <div class="text-sm text-gray-600">Minimum order {{ product.get_min_order_quantity }}</div>
                         </div>
                     </div>
 

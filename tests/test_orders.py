@@ -154,6 +154,24 @@ class TestCart:
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data['quantity'] == 2
     
+    def test_min_order_quantity_floor(self, buyer, product, api_client):
+        from django.test import override_settings
+        product.wholesale_minimum_quantity = 1
+        product.save()
+        api_client.force_authenticate(user=buyer)
+        api_client.get('/orders/api/cart/')
+        with override_settings(MINIMUM_ORDER_QUANTITY=5):
+            response = api_client.post('/orders/api/cart/items/', {
+                'product_id': product.id,
+                'quantity': 2
+            }, format='json')
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+            response = api_client.post('/orders/api/cart/items/', {
+                'product_id': product.id,
+                'quantity': 5
+            }, format='json')
+            assert response.status_code == status.HTTP_201_CREATED
+
     def test_remove_item_from_cart(self, buyer, product, api_client):
         api_client.force_authenticate(user=buyer)
         api_client.get('/orders/api/cart/')
@@ -200,26 +218,15 @@ class TestCartWhatsApp:
         from urllib.parse import urlparse, parse_qs
         return parse_qs(urlparse(url).query)['text'][0]
 
-    def test_whatsapp_url_marks_up_below_minimum(self, buyer, product, platform_store):
-        from django.test import override_settings
+    def test_whatsapp_url_uses_base_prices(self, buyer, product, platform_store):
         from catalog.templatetags.whatsapp_tags import build_cart_whatsapp_url
         cart = self._cart_with_item(buyer, product, platform_store, 2, '100.00')
-        with override_settings(MINIMUM_ORDER_PRICE=5000):
-            url = build_cart_whatsapp_url(cart)
+        url = build_cart_whatsapp_url(cart)
         assert url.startswith('https://wa.me/')
         message = self._message(url)
         assert 'Test Product' in message
-        assert 'KES 120.00' in message   # 100.00 * 1.20
-        assert 'KES 240.00' in message   # total
-
-    def test_whatsapp_url_no_markup_at_minimum(self, buyer, product, platform_store):
-        from django.test import override_settings
-        from catalog.templatetags.whatsapp_tags import build_cart_whatsapp_url
-        cart = self._cart_with_item(buyer, product, platform_store, 60, '100.00')
-        with override_settings(MINIMUM_ORDER_PRICE=5000):
-            message = self._message(build_cart_whatsapp_url(cart))
         assert 'KES 100.00' in message
-        assert 'KES 6000.00' in message
+        assert 'KES 200.00' in message   # total
 
     def test_whatsapp_url_none_when_nothing_selected(self, buyer, product, platform_store):
         from catalog.templatetags.whatsapp_tags import build_cart_whatsapp_url

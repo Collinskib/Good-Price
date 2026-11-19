@@ -1,5 +1,5 @@
 """
-Notification models for Good Price platform.
+Notification models for Geopa Phone accessories Kenya platform.
 Handles order status change notifications, new order alerts, and other system notifications.
 """
 from django.db import models

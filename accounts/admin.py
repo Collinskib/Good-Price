@@ -3,8 +3,8 @@ from django.contrib.auth.admin import UserAdmin
 from .models import User, WholesaleBuyer
 
 
-admin.site.site_header = 'Good Price Wholesale Suppliers Administration'
-admin.site.site_title = 'Good Price Wholesale Suppliers Admin'
+admin.site.site_header = 'Geopa Phone accessories Kenya Administration'
+admin.site.site_title = 'Geopa Phone accessories Kenya Admin'
 admin.site.index_title = 'Dashboard'
 
 

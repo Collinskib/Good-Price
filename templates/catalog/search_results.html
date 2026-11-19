@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 
-{% block title %}{% if query %}Search Results for "{{ query }}" — Good Price{% else %}Search — Good Price{% endif %}{% endblock %}
-{% block meta_description %}{% if query %}Find the best wholesale deals for "{{ query }}" on Good Price. Browse {{ total_results }} products from trusted Kenyan stores.{% else %}Search Good Price for quality products at wholesale prices from trusted stores across Kenya.{% endif %}{% endblock %}
-{% block meta_keywords %}{{ query }}, wholesale, Kenya, Good Price, search products{% endblock %}
-{% block og_title %}{% if query %}Search Results for "{{ query }}" — Good Price{% else %}Search — Good Price{% endif %}{% endblock %}
-{% block og_description %}{% if query %}Find wholesale deals for "{{ query }}" on Good Price. Browse {{ total_results }} products from trusted Kenyan stores.{% else %}Search Good Price for quality products at wholesale prices.{% endif %}{% endblock %}
+{% block title %}{% if query %}Search Results for "{{ query }}" — Geopa Phone accessories Kenya{% else %}Search — Geopa Phone accessories Kenya{% endif %}{% endblock %}
+{% block meta_description %}{% if query %}Find the best wholesale deals for "{{ query }}" on Geopa Phone accessories Kenya. Browse {{ total_results }} products from trusted Kenyan stores.{% else %}Search Geopa Phone accessories Kenya for quality products at wholesale prices from trusted stores across Kenya.{% endif %}{% endblock %}
+{% block meta_keywords %}{{ query }}, wholesale, Kenya, Geopa Phone accessories Kenya, search products{% endblock %}
+{% block og_title %}{% if query %}Search Results for "{{ query }}" — Geopa Phone accessories Kenya{% else %}Search — Geopa Phone accessories Kenya{% endif %}{% endblock %}
+{% block og_description %}{% if query %}Find wholesale deals for "{{ query }}" on Geopa Phone accessories Kenya. Browse {{ total_results }} products from trusted Kenyan stores.{% else %}Search Geopa Phone accessories Kenya for quality products at wholesale prices.{% endif %}{% endblock %}
 {% block canonical %}{{ request.scheme }}://{{ request.get_host }}{% url 'catalog:search' %}{% endblock %}
 
 {% block content %}

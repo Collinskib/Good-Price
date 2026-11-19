@@ -70,7 +70,7 @@ class TemplateRenderTests(TestCase):
         url = reverse('home')
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Good Price')
+        self.assertContains(response, 'Geopa Phone accessories Kenya')
         self.assertContains(response, 'Quality Finds. Unbeatable Prices.')
     
     def test_login_page_renders(self):

@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
 {% load seo_extras %}
 
-{% block title %}{{ store.name }} — Good Price{% endblock %}
-{% block meta_description %}{% with description=store.description|default:"Shop trusted products at great prices"|striptags %}{{ store.name }} on Good Price: {{ description|truncatewords:30 }}. Browse {{ product_count }} products and wholesale deals from this trusted store.{% endwith %}{% endblock %}
-{% block meta_keywords %}{{ store.name }}, {{ store.store_type|lower }} store, wholesale, Kenya, Good Price{% endblock %}
-{% block og_title %}{{ store.name }} — Good Price{% endblock %}
+{% block title %}{{ store.name }} — Geopa Phone accessories Kenya{% endblock %}
+{% block meta_description %}{% with description=store.description|default:"Shop trusted products at great prices"|striptags %}{{ store.name }} on Geopa Phone accessories Kenya: {{ description|truncatewords:30 }}. Browse {{ product_count }} products and wholesale deals from this trusted store.{% endwith %}{% endblock %}
+{% block meta_keywords %}{{ store.name }}, {{ store.store_type|lower }} store, wholesale, Kenya, Geopa Phone accessories Kenya{% endblock %}
+{% block og_title %}{{ store.name }} — Geopa Phone accessories Kenya{% endblock %}
 {% block og_description %}{% with description=store.description|default:"Shop trusted products at great prices"|striptags %}{{ description|truncatewords:30 }}{% endwith %}{% endblock %}
-{% block og_image %}{% with img=store.logo|default:store.banner_image|absolute_uri:request %}{% if img %}{{ img }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price{% endif %}{% endwith %}{% endblock %}
-{% block twitter_image %}{% with img=store.logo|default:store.banner_image|absolute_uri:request %}{% if img %}{{ img }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price{% endif %}{% endwith %}{% endblock %}
+{% block og_image %}{% with img=store.logo|default:store.banner_image|absolute_uri:request %}{% if img %}{{ img }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Geopa+Phone+Accessories{% endif %}{% endwith %}{% endblock %}
+{% block twitter_image %}{% with img=store.logo|default:store.banner_image|absolute_uri:request %}{% if img %}{{ img }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Geopa+Phone+Accessories{% endif %}{% endwith %}{% endblock %}
 {% block canonical %}{{ request.scheme }}://{{ request.get_host }}{% url 'catalog:store_profile' store.slug %}{% endblock %}
 
 {% block extra_head %}
@@ -22,7 +22,7 @@
   "name": {{ store.name|json }},
   "url": {{ store_url|absolute_uri:request|json }},
   "description": {{ store_description|json }},
-  "image": {{ store_image|default:"https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price"|json }},
+  "image": {{ store_image|default:"https://placehold.co/1200x630/2563eb/ffffff?text=Geopa+Phone+Accessories"|json }},
   "areaServed": "Kenya"{% if avg_rating and review_count %},
   "aggregateRating": {
     "@type": "AggregateRating",

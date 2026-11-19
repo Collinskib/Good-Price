@@ -22,7 +22,7 @@ class Command(BaseCommand):
             id=1,
             defaults={
                 'domain': '127.0.0.1:8000',
-                'name': 'Good Price Wholesale Suppliers'
+                'name': 'Geopa Phone accessories Kenya'
             }
         )
         

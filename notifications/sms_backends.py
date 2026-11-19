@@ -1,5 +1,5 @@
 """
-SMS backend stub for Good Price platform.
+SMS backend stub for Geopa Phone accessories Kenya platform.
 This provides a mock/stub implementation for SMS sending.
 In production, this would be replaced with a real SMS gateway integration.
 """
