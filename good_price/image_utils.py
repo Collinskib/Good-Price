@@ -112,40 +112,52 @@ def make_thumbnail(image_file, max_side=800):
         return None
 
 
-_U2NETP_URL = (
-    'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx'
-)
-_U2NETP_INPUT_SIZE = 320
+_BG_MODEL_URLS = {
+    'u2netp': 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx',
+    'u2net': 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx',
+}
+_BG_MODEL_MIN_SIZE = {'u2netp': 1_000_000, 'u2net': 100_000_000}
+_U2NET_INPUT_SIZE = 320
 
 _bg_session = None
 
 
-def _ensure_u2netp_model():
-    """Download the u2netp ONNX model (~4.7 MB) on first use."""
+def _bg_model_name():
+    """Production runs full u2net (~170 MB, better cuts); local dev and
+    tests default to lightweight u2netp (~4.7 MB). BG_REMOVAL_MODEL
+    overrides either."""
+    from django.conf import settings
+
+    name = getattr(settings, 'BG_REMOVAL_MODEL', 'u2net')
+    return name if name in _BG_MODEL_URLS else 'u2net'
+
+
+def _ensure_bg_model():
+    """Download the configured ONNX model on first use."""
     import urllib.request
 
+    name = _bg_model_name()
     model_dir = Path.home() / '.u2net'
-    model_path = model_dir / 'u2netp.onnx'
-    if model_path.exists() and model_path.stat().st_size > 1_000_000:
+    model_path = model_dir / f'{name}.onnx'
+    if model_path.exists() and model_path.stat().st_size > _BG_MODEL_MIN_SIZE[name]:
         return model_path
 
     model_dir.mkdir(parents=True, exist_ok=True)
-    tmp_path = model_path.with_suffix('.part')
-    urllib.request.urlretrieve(_U2NETP_URL, tmp_path)
+    tmp_path = model_dir / f'{name}.part'
+    urllib.request.urlretrieve(_BG_MODEL_URLS[name], tmp_path)
     tmp_path.replace(model_path)
     return model_path
 
 
 def _get_bg_session():
     """Lazily create the ONNX session so the model only loads when the
-    admin actually clicks Remove BG. u2netp is the lightweight model —
-    much cheaper on shared-hosting CPU/RAM than full u2net."""
+    admin actually clicks Remove BG."""
     global _bg_session
     if _bg_session is None:
         import onnxruntime as ort
 
         _bg_session = ort.InferenceSession(
-            str(_ensure_u2netp_model()),
+            str(_ensure_bg_model()),
             providers=['CPUExecutionProvider'],
         )
     return _bg_session
@@ -194,8 +206,8 @@ def remove_background(image_file):
         image = ImageOps.exif_transpose(image).convert('RGB')
         original_size = image.size
 
-        # u2netp preprocessing: 320x320, ImageNet normalization, NCHW float32
-        resized = image.resize((_U2NETP_INPUT_SIZE, _U2NETP_INPUT_SIZE), Image.LANCZOS)
+        # u2net preprocessing: 320x320, ImageNet normalization, NCHW float32
+        resized = image.resize((_U2NET_INPUT_SIZE, _U2NET_INPUT_SIZE), Image.LANCZOS)
         tensor = np.asarray(resized, dtype=np.float32) / 255.0
         tensor = (tensor - np.array([0.485, 0.456, 0.406], dtype=np.float32)) \
             / np.array([0.229, 0.224, 0.225], dtype=np.float32)

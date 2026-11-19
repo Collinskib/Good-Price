@@ -403,4 +403,9 @@ POINTS_VALUE = 1.00   # 1 point = KES 1.00
 # A product's own wholesale_minimum_quantity can require more, never less.
 MINIMUM_ORDER_QUANTITY = 5
 
+# Background-removal model: full u2net (~170 MB, better cuts) in production;
+# lightweight u2netp (~4.7 MB) keeps local dev fast. Override with
+# BG_REMOVAL_MODEL=u2netp or u2net.
+BG_REMOVAL_MODEL = config('BG_REMOVAL_MODEL', default='u2netp' if DEBUG else 'u2net')
+
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'

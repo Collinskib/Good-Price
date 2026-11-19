@@ -51,3 +51,6 @@ INSTALLED_APPS = INSTALLED_APPS + ['allauth.socialaccount.providers.google']
 # Let WhiteNoise resolve files straight from static/ in tests so no
 # collectstatic step is needed (CI has none).
 WHITENOISE_USE_FINDERS = True
+
+# Tests use the lightweight background-removal model.
+BG_REMOVAL_MODEL = 'u2netp'

@@ -158,6 +158,10 @@ jobs:
           script: |
             cd ${{ vars.CPANEL_APP_PATH }}
             source ${{ vars.CPANEL_VENV_PATH }}/bin/activate
+            # The server's .env is persistent (gitignored, rsync-excluded):
+            # pin production values once here so DEBUG can never drift back on.
+            grep -q '^DEBUG=' .env && sed -i 's/^DEBUG=.*/DEBUG=False/' .env || echo 'DEBUG=False' >> .env
+            grep -q '^BG_REMOVAL_MODEL=' .env && sed -i 's/^BG_REMOVAL_MODEL=.*/BG_REMOVAL_MODEL=u2net/' .env || echo 'BG_REMOVAL_MODEL=u2net' >> .env
             pip install -r requirements.txt
             python manage.py migrate --noinput
             python manage.py collectstatic --noinput
