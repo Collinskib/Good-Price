@@ -160,13 +160,12 @@ class ProductAdmin(admin.ModelAdmin):
     primary_image_tag.short_description = 'Image'
 
     def remove_bg_button(self, obj):
-        primary = obj.images.filter(is_primary=True).first() or obj.images.first()
-        if not primary or not primary.image_file:
+        if not obj.images.exclude(image_file='').exists():
             return '-'
         url = reverse('admin:catalog_product_remove_bg', args=[obj.pk])
         return format_html(
             '<a class="button" style="white-space: nowrap;" href="{}" '
-            'onclick="return confirm(\'Remove the background from the primary image of {}? The processed version replaces the current image.\');">'
+            'onclick="return confirm(\'Remove the background from ALL images of {}? The processed versions replace the current images.\');">'
             'Remove BG</a>',
             url,
             obj.name.replace("'", "\\'")
@@ -174,28 +173,50 @@ class ProductAdmin(admin.ModelAdmin):
     remove_bg_button.short_description = 'BG'
 
     def remove_bg_view(self, request, product_id):
+        from PIL import Image as PILImage
+
         from good_price.image_utils import make_thumbnail, remove_background
 
         product = get_object_or_404(Product, pk=product_id)
-        image = product.images.filter(is_primary=True).first() or product.images.first()
+        images = list(product.images.exclude(image_file=''))
 
-        if not image or not image.image_file:
-            self.message_user(request, 'This product has no uploaded image to process.', messages.WARNING)
+        if not images:
+            self.message_user(request, 'This product has no uploaded images to process.', messages.WARNING)
         else:
-            result = remove_background(image.image_file)
-            if not result:
-                self.message_user(request, 'Background removal failed — check the server logs.', messages.ERROR)
-            else:
+            processed = skipped = failed = 0
+            for image in images:
+                # Skip images that already have real transparency — they are
+                # already cut out and reprocessing would just waste CPU.
+                try:
+                    with PILImage.open(image.image_file) as pil_img:
+                        if 'A' in pil_img.getbands() and pil_img.getextrema()[-1][0] < 250:
+                            skipped += 1
+                            continue
+                except Exception:
+                    pass
+
+                result = remove_background(image.image_file)
+                if not result:
+                    failed += 1
+                    continue
                 image.image_file.save(result.name, result, save=False)
                 thumb = make_thumbnail(image.image_file)
                 if thumb:
                     image.thumbnail.save(thumb.name, thumb, save=False)
                 image.save()
-                self.message_user(
-                    request,
-                    f'Removed the background from the primary image of "{product.name}".',
-                    messages.SUCCESS,
-                )
+                processed += 1
+
+            if processed:
+                note = f'Removed the background from {processed} image(s) of "{product.name}".'
+                if skipped:
+                    note += f' {skipped} already transparent, skipped.'
+                if failed:
+                    note += f' {failed} failed — check the server logs.'
+                self.message_user(request, note, messages.SUCCESS if not failed else messages.WARNING)
+            elif failed:
+                self.message_user(request, 'Background removal failed — check the server logs.', messages.ERROR)
+            else:
+                self.message_user(request, f'All images of "{product.name}" are already transparent.', messages.INFO)
 
         referer = request.META.get('HTTP_REFERER')
         if referer:
