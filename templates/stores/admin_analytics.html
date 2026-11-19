@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Platform Analytics - Admin Dashboard - Good Price{% endblock %}
+
+{% block extra_head %}
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Platform Analytics</h1>
+            <a href="{% url 'stores:admin-dashboard' %}" class="text-primary hover:text-primary-dark font-medium">
+                ← Back to Dashboard
+            </a>
+        </div>
+        
+        <!-- Analytics Data -->
+        <div class="bg-white rounded-lg shadow p-6"
+             x-data="{ 
+                 analytics: null,
+                 loading: true,
+                 ...$fetchWithTimeout(8000),
+                 loadAnalytics() {
+                     this.loading = true;
+                     fetch('/api/stores/admin/dashboard/analytics/')
+                         .then(response => response.json())
+                         .then(data => {
+                             this.analytics = data;
+                             this.loading = false;
+                             this.$nextTick(() => this.renderCharts());
+                         })
+                         .catch(err => {
+                             console.error('Failed to load analytics:', err);
+                             this.loading = false;
+                         });
+                 },
+                 renderCharts() {
+                     if (!this.analytics) return;
+                     
+                     // Top Stores Chart
+                     const storesCtx = document.getElementById('topStoresChart');
+                     if (storesCtx && this.analytics.top_stores) {
+                         new Chart(storesCtx, {
+                             type: 'bar',
+                             data: {
+                                 labels: this.analytics.top_stores.map(s => s.name),
+                                 datasets: [{
+                                     label: 'Revenue (KES)',
+                                     data: this.analytics.top_stores.map(s => parseFloat(s.revenue)),
+                                     backgroundColor: '#2563eb'
+                                 }]
+                             },
+                             options: {
+                                 responsive: true,
+                                 maintainAspectRatio: false,
+                                 plugins: { legend: { display: false } },
+                                 scales: { y: { beginAtZero: true } }
+                             }
+                         });
+                     }
+                     
+                     // Top Products Chart
+                     const productsCtx = document.getElementById('topProductsChart');
+                     if (productsCtx && this.analytics.top_products) {
+                         new Chart(productsCtx, {
+                             type: 'bar',
+                             data: {
+                                 labels: this.analytics.top_products.map(p => p.name),
+                                 datasets: [{
+                                     label: 'Revenue (KES)',
+                                     data: this.analytics.top_products.map(p => parseFloat(p.revenue)),
+                                     backgroundColor: '#10b981'
+                                 }]
+                             },
+                             options: {
+                                 responsive: true,
+                                 maintainAspectRatio: false,
+                                 plugins: { legend: { display: false } },
+                                 scales: { y: { beginAtZero: true } }
+                             }
+                         });
+                     }
+                 }
+             }"
+             x-init="loadAnalytics()">
+            
+            <div x-show="loading" class="p-12 text-center">
+                <svg class="animate-spin h-8 w-8 mx-auto text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600">Loading analytics...</p>
+            </div>
+            
+            <div x-show="!loading && analytics">
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-blue-50 rounded-lg p-6">
+                        <p class="text-sm text-blue-600 font-medium">Total Sales</p>
+                        <p class="text-2xl font-bold text-blue-900" x-text="'KES ' + analytics.total_sales"></p>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-6">
+                        <p class="text-sm text-green-600 font-medium">Active Stores</p>
+                        <p class="text-2xl font-bold text-green-900" x-text="analytics.active_stores"></p>
+                    </div>
+                    <div class="bg-purple-50 rounded-lg p-6">
+                        <p class="text-sm text-purple-600 font-medium">Active Buyers</p>
+                        <p class="text-2xl font-bold text-purple-900" x-text="analytics.active_buyers"></p>
+                    </div>
+                    <div class="bg-yellow-50 rounded-lg p-6">
+                        <p class="text-sm text-yellow-600 font-medium">Total Orders</p>
+                        <p class="text-2xl font-bold text-yellow-900" x-text="analytics.total_orders"></p>
+                    </div>
+                </div>
+                
+                <!-- Top Stores Chart -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Top Stores by Revenue</h2>
+                    <div class="h-80">
+                        <canvas id="topStoresChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Top Products Chart -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Top Products by Revenue</h2>
+                    <div class="h-80">
+                        <canvas id="topProductsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

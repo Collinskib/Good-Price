@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}Flagged Orders - Admin Dashboard - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Flagged Orders</h1>
+            <a href="{% url 'stores:admin-dashboard' %}" class="text-primary hover:text-primary-dark font-medium">
+                ← Back to Dashboard
+            </a>
+        </div>
+        
+        <!-- Flagged Orders List -->
+        <div class="bg-white rounded-lg shadow p-6"
+             x-data="{ 
+                 flags: [],
+                 loading: true,
+                 ...$fetchWithTimeout(8000),
+                 loadFlags() {
+                     this.loading = true;
+                     fetch('/api/stores/admin/dashboard/flags/')
+                         .then(response => response.json())
+                         .then(data => {
+                             this.flags = data.results || [];
+                             this.loading = false;
+                         })
+                         .catch(err => {
+                             console.error('Failed to load flags:', err);
+                             this.loading = false;
+                         });
+                 }
+             }"
+             x-init="loadFlags()">
+            
+            <div x-show="loading" class="p-12 text-center">
+                <svg class="animate-spin h-8 w-8 mx-auto text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600">Loading flagged orders...</p>
+            </div>
+            
+            <div x-show="!loading && flags.length === 0" class="p-12 text-center">
+                <p class="text-gray-600">No flagged orders</p>
+            </div>
+            
+            <div x-show="!loading && flags.length > 0" class="space-y-4">
+                <template x-for="flag in flags" :key="flag.id">
+                    <div class="border rounded-lg p-4">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <p class="font-semibold text-gray-900">Order #<span x-text="flag.order_number"></span></p>
+                                <p class="text-sm text-gray-600" x-text="flag.reason"></p>
+                                <p class="text-sm text-gray-500" x-text="flag.created_at"></p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-sm font-medium"
+                                  :class="{
+                                      'bg-yellow-100 text-yellow-800': flag.status === 'pending',
+                                      'bg-green-100 text-green-800': flag.status === 'resolved',
+                                      'bg-red-100 text-red-800': flag.status === 'dismissed',
+                                  }">
+                                <span x-text="flag.status.charAt(0).toUpperCase() + flag.status.slice(1)"></span>
+                            </span>
+                        </div>
+                        
+                        <!-- Resolution Form -->
+                        <div x-show="flag.status === 'pending'"
+                             x-data="{ 
+                                 resolution: '',
+                                 submitting: false,
+                                 ...$fetchWithTimeout(8000),
+                                 async submitResolution() {
+                                     this.submitting = true;
+                                     try {
+                                         const response = await fetch(`/api/stores/admin/dashboard/flags/${flag.id}/resolve/`, {
+                                             method: 'POST',
+                                             headers: { 
+                                                 'Content-Type': 'application/json',
+                                                 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value 
+                                             },
+                                             body: JSON.stringify({ resolution_notes: this.resolution })
+                                         });
+                                         if (response.ok) {
+                                             $store.notifications.add('Flag resolved', 'success');
+                                             loadFlags();
+                                         } else {
+                                             throw new Error('Failed to resolve');
+                                         }
+                                     } catch (err) {
+                                         $store.notifications.add('Failed to resolve flag', 'error');
+                                     } finally {
+                                         this.submitting = false;
+                                     }
+                                 }
+                             }">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Resolution Notes</label>
+                                <textarea x-model="resolution" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md"></textarea>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button @click="submitResolution()" :disabled="submitting" class="bg-green-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-green-600 disabled:opacity-50">
+                                    <span x-show="!submitting">Resolve</span>
+                                    <span x-show="submitting">Resolving...</span>
+                                </button>
+                                <button @click="dismissFlag()" class="bg-gray-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-gray-600">
+                                    Dismiss
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Show existing resolution -->
+                        <div x-show="flag.resolution_notes" class="mt-4 p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm font-medium text-gray-700">Resolution:</p>
+                            <p class="text-sm text-gray-600" x-text="flag.resolution_notes"></p>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+# Core Django (5.2 LTS supports Python 3.10-3.13)
+django>=5.2.0,<6.0.0
+djangorestframework>=3.15.0,<4.0.0
+
+# Database
+pymysql>=1.1.0,<2.0.0
+
+# Authentication
+djangorestframework-simplejwt>=5.3.0,<6.0.0
+django-allauth>=0.61.0,<1.0.0
+dj-rest-auth>=5.0.0,<6.0.0
+PyJWT>=2.8.0,<3.0.0
+
+# Google OAuth
+google-auth>=2.28.0,<3.0.0
+google-auth-oauthlib>=1.2.0,<2.0.0
+google-auth-httplib2>=0.2.0,<1.0.0
+
+# Celery + Redis (Celery >=5.5.0 is the first release with official Python 3.13 support)
+celery>=5.5.0,<6.0.0
+redis>=5.0.0,<6.0.0
+
+# Environment variables
+python-decouple>=3.8,<4.0
+
+# Testing
+pytest>=8.0.0,<9.0.0
+pytest-django>=4.7.0,<5.0.0
+pytest-cov>=4.1.0,<5.0.0
+
+# Development
+django-cors-headers>=4.3.0,<5.0.0
+
+# Static file serving for production WSGI deployments
+whitenoise>=6.0,<7.0
+
+# Image handling (Pillow >=11.0.0 is the first release with prebuilt Python 3.13 wheels)
+Pillow>=11.1.0,<13.0.0
+pillow-heif>=1.4.0,<2.0.0  # HEIC/HEIF image support
+
+# QR code generation for receipts
+qrcode>=7.4.2,<8.0.0
+
+# PDF generation (WhatsApp order summaries) — pure-Python, safe for shared hosting
+reportlab>=4.2.0,<5.0.0

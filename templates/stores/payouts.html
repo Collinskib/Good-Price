@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Payouts - {{ store.name }} - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Payouts</h1>
+            <a href="{% url 'stores:dashboard' %}" class="text-primary hover:text-primary-dark font-medium">
+                ← Back to Dashboard
+            </a>
+        </div>
+        
+        <!-- Payout Summary -->
+        <div class="bg-white rounded-lg shadow p-6"
+             x-data="{ 
+                 payouts: null,
+                 loading: true,
+                 ...$fetchWithTimeout(8000),
+                 loadPayouts() {
+                     this.loading = true;
+                     fetch('/api/stores/dashboard/payouts/summary/')
+                         .then(response => response.json())
+                         .then(data => {
+                             this.payouts = data;
+                             this.loading = false;
+                         })
+                         .catch(err => {
+                             console.error('Failed to load payouts:', err);
+                             this.loading = false;
+                         });
+                 }
+             }"
+             x-init="loadPayouts()">
+            
+            <!-- Loading State -->
+            <div x-show="loading" class="p-12 text-center">
+                <svg class="animate-spin h-8 w-8 mx-auto text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600">Loading payout summary...</p>
+            </div>
+            
+            <!-- Payout Content -->
+            <div x-show="!loading && payouts">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-green-50 rounded-lg p-6">
+                        <p class="text-sm text-green-600 font-medium">Pending Balance</p>
+                        <p class="text-3xl font-bold text-green-900" x-text="'KES ' + payouts.pending_balance"></p>
+                        <p class="text-xs text-green-600 mt-2">Available for payout</p>
+                    </div>
+                    
+                    <div class="bg-blue-50 rounded-lg p-6">
+                        <p class="text-sm text-blue-600 font-medium">Paid Out Total</p>
+                        <p class="text-3xl font-bold text-blue-900" x-text="'KES ' + payouts.paid_out_total"></p>
+                        <p class="text-xs text-blue-600 mt-2">Total amount paid to you</p>
+                    </div>
+                    
+                    <div class="bg-purple-50 rounded-lg p-6">
+                        <p class="text-sm text-purple-600 font-medium">Commission Rate</p>
+                        <p class="text-3xl font-bold text-purple-900" x-text="payouts.commission_rate + '%'"></p>
+                        <p class="text-xs text-purple-600 mt-2">Platform commission</p>
+                    </div>
+                </div>
+                
+                <!-- Breakdown -->
+                <div class="bg-gray-50 rounded-lg p-6 mb-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Revenue Breakdown</h2>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Total Gross Revenue</span>
+                            <span class="font-semibold text-gray-900" x-text="'KES ' + payouts.total_gross"></span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Commission Deducted</span>
+                            <span class="font-semibold text-red-600" x-text="'-KES ' + payouts.commission_deducted"></span>
+                        </div>
+                        <div class="border-t pt-4 flex justify-between items-center">
+                            <span class="text-gray-900 font-medium">Net Balance</span>
+                            <span class="font-bold text-gray-900" x-text="'KES ' + payouts.net_balance"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Note -->
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <div class="flex items-start">
+                        <svg class="w-5 h-5 text-yellow-600 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <div>
+                            <p class="text-sm font-medium text-yellow-800">Note</p>
+                            <p class="text-sm text-yellow-700 mt-1" x-text="payouts.note"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

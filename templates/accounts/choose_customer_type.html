@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Choose Customer Type - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-3xl w-full">
+        <div class="text-center mb-10">
+            <h1 class="text-3xl font-extrabold text-gray-900">How do you want to shop?</h1>
+            <p class="mt-2 text-gray-600">Choose the account type that fits your needs. You can change this later from your account.</p>
+        </div>
+
+        {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                    <div class="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg text-sm">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if user.customer_type %}
+            <div class="bg-white rounded-lg shadow p-6 mb-8 text-center">
+                <p class="text-gray-700">
+                    Your current selection:
+                    <span class="font-semibold">{{ user.get_customer_type_display }}</span>
+                    {% if user.customer_type == 'wholesale' %}
+                        <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                            {% if user.wholesale_approved %}bg-green-100 text-green-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                            {% if user.wholesale_approved %}Approved{% else %}Pending approval{% endif %}
+                        </span>
+                    {% endif %}
+                </p>
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'accounts:choose_customer_type' %}" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {% csrf_token %}
+            {% if request.GET.next %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+            {% endif %}
+            <input type="hidden" name="customer_type" id="customer_type" value="">
+
+            <button type="submit" onclick="document.getElementById('customer_type').value='retail'"
+                    class="group relative bg-white rounded-2xl shadow p-8 text-left hover:shadow-xl hover:-translate-y-1 transition border-2 border-transparent hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                <div class="absolute top-4 right-4 w-8 h-8 rounded-full border-2 border-gray-300 group-hover:border-primary flex items-center justify-center">
+                    <div class="w-4 h-4 rounded-full bg-primary opacity-0 group-hover:opacity-100 transition"></div>
+                </div>
+                <div class="p-3 rounded-lg bg-primary/10 text-primary w-fit mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Retail Customer</h2>
+                <p class="text-gray-600 text-sm">Buy products for personal use at retail prices. No approval needed.</p>
+            </button>
+
+            <button type="submit" onclick="document.getElementById('customer_type').value='wholesale'"
+                    class="group relative bg-white rounded-2xl shadow p-8 text-left hover:shadow-xl hover:-translate-y-1 transition border-2 border-transparent hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                <div class="absolute top-4 right-4 w-8 h-8 rounded-full border-2 border-gray-300 group-hover:border-primary flex items-center justify-center">
+                    <div class="w-4 h-4 rounded-full bg-primary opacity-0 group-hover:opacity-100 transition"></div>
+                </div>
+                <div class="p-3 rounded-lg bg-accent/10 text-accent w-fit mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Wholesale Customer</h2>
+                <p class="text-gray-600 text-sm">Buy in bulk at wholesale prices. Requires admin approval.</p>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

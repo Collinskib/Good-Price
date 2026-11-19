@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-8">Platform Admin Dashboard</h1>
+        
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8"
+             x-data="{ 
+                 stats: null,
+                 loading: true,
+                 ...$fetchWithTimeout(8000),
+                 loadStats() {
+                     this.loading = true;
+                     fetch('/api/stores/admin/dashboard/analytics/')
+                         .then(response => response.json())
+                         .then(data => {
+                             this.stats = data;
+                             this.loading = false;
+                         })
+                         .catch(err => {
+                             console.error('Failed to load stats:', err);
+                             this.loading = false;
+                         });
+                 }
+             }"
+             x-init="loadStats()">
+            
+            <div x-show="loading" class="col-span-1 md:col-span-4">
+                <div class="bg-white rounded-lg shadow p-6 text-center">
+                    <svg class="animate-spin h-8 w-8 mx-auto text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="mt-4 text-gray-600">Loading stats...</p>
+                </div>
+            </div>
+            
+            <div x-show="!loading && stats">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <p class="text-sm text-gray-500">Total Sales</p>
+                    <p class="text-2xl font-bold text-gray-900" x-text="'KES ' + (stats?.total_sales || '0')"></p>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow p-6">
+                    <p class="text-sm text-gray-500">Active Stores</p>
+                    <p class="text-2xl font-bold text-gray-900" x-text="stats?.active_stores || '0'"></p>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow p-6">
+                    <p class="text-sm text-gray-500">Active Buyers</p>
+                    <p class="text-2xl font-bold text-gray-900" x-text="stats?.active_buyers || '0'"></p>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow p-6">
+                    <p class="text-sm text-gray-500">Pending Applications</p>
+                    <p class="text-2xl font-bold text-gray-900" x-text="stats?.pending_applications || '0'"></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="bg-white rounded-lg shadow p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <a href="{% url 'stores:admin-stores' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Manage Stores</p>
+                        <p class="text-sm text-gray-500">Approve/reject/suspend</p>
+                    </div>
+                </a>
+                
+                <a href="{% url 'stores:admin-commission' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Commission Rates</p>
+                        <p class="text-sm text-gray-500">Global & per-store</p>
+                    </div>
+                </a>
+                
+                <a href="{% url 'stores:admin-analytics' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">View Analytics</p>
+                        <p class="text-sm text-gray-500">Platform-wide metrics</p>
+                    </div>
+                </a>
+                
+                <a href="{% url 'stores:admin-flags' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-accent rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3L13.732 20c.77 1.333 2.694 1.333 3.464 0l8.464-4c.77-1.333-.192-3-1.732-3z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Flagged Orders</p>
+                        <p class="text-sm text-gray-500">Resolve disputes</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Pending Applications -->
+        <div class="bg-white rounded-lg shadow p-6"
+             x-data="{ 
+                 applications: [],
+                 loading: true,
+                 ...$fetchWithTimeout(8000),
+                 loadApplications() {
+                     this.loading = true;
+                     fetch('/stores/pending/')
+                         .then(response => response.json())
+                         .then(data => {
+                             this.applications = data.results || [];
+                             this.loading = false;
+                         })
+                         .catch(err => {
+                             console.error('Failed to load applications:', err);
+                             this.loading = false;
+                         });
+                 }
+             }"
+             x-init="loadApplications()">
+            
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-gray-900">Pending Store Applications</h2>
+                <a href="{% url 'stores:admin-stores' %}" class="text-primary hover:text-primary-dark font-medium">View All</a>
+            </div>
+            
+            <div x-show="loading" class="p-12 text-center">
+                <svg class="animate-spin h-8 w-8 mx-auto text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600">Loading applications...</p>
+            </div>
+            
+            <div x-show="!loading && applications.length === 0" class="p-12 text-center">
+                <p class="text-gray-600">No pending applications</p>
+            </div>
+            
+            <div x-show="!loading && applications.length > 0" class="space-y-4">
+                <template x-for="app in applications" :key="app.id">
+                    <div class="border rounded-lg p-4 flex items-center justify-between">
+                        <div>
+                            <p class="font-medium text-gray-900" x-text="app.name"></p>
+                            <p class="text-sm text-gray-600" x-text="app.owner_email"></p>
+                            <p class="text-sm text-gray-500" x-text="app.created_at"></p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <a :href="'/stores/' + app.slug + '/approve/'" class="bg-green-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-green-600">
+                                Approve
+                            </a>
+                            <a :href="'/stores/' + app.slug + '/reject/'" class="bg-red-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-red-600">
+                                Reject
+                            </a>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

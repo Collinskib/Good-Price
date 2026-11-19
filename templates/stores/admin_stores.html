@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Stores - Admin Dashboard - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Manage Stores</h1>
+            <a href="{% url 'stores:admin-dashboard' %}" class="text-primary hover:text-primary-dark font-medium">
+                ← Back to Dashboard
+            </a>
+        </div>
+        
+        <!-- Store List -->
+        <div class="bg-white rounded-lg shadow p-6"
+             x-data="{ 
+                 stores: [],
+                 loading: true,
+                 statusFilter: 'all',
+                 ...$fetchWithTimeout(8000),
+                 loadStores() {
+                     this.loading = true;
+                     const params = new URLSearchParams();
+                     if (this.statusFilter !== 'all') params.append('status', this.statusFilter);
+                     
+                     fetch(`/api/stores/admin/dashboard/stores/?${params}`)
+                         .then(response => response.json())
+                         .then(data => {
+                             this.stores = data.results || [];
+                             this.loading = false;
+                         })
+                         .catch(err => {
+                             console.error('Failed to load stores:', err);
+                             this.loading = false;
+                         });
+                 }
+             }"
+             x-init="loadStores()">
+            
+            <!-- Filters -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Filter by Status</label>
+                <select x-model="statusFilter" @change="loadStores()" class="w-full md:w-64 px-3 py-2 border border-gray-300 rounded-md">
+                    <option value="all">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="suspended">Suspended</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+            
+            <!-- Loading State -->
+            <div x-show="loading" class="p-12 text-center">
+                <svg class="animate-spin h-8 w-8 mx-auto text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600">Loading stores...</p>
+            </div>
+            
+            <!-- Store List -->
+            <div x-show="!loading" class="space-y-4">
+                <template x-for="store in stores" :key="store.id">
+                    <div class="border rounded-lg p-4">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="font-semibold text-gray-900" x-text="store.name"></p>
+                                <p class="text-sm text-gray-600" x-text="store.owner_email"></p>
+                                <p class="text-sm text-gray-500" x-text="store.created_at"></p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-sm font-medium"
+                                  :class="{
+                                      'bg-yellow-100 text-yellow-800': store.status === 'pending',
+                                      'bg-green-100 text-green-800': store.status === 'approved',
+                                      'bg-red-100 text-red-800': store.status === 'suspended',
+                                      'bg-gray-100 text-gray-800': store.status === 'rejected',
+                                  }">
+                                <span x-text="store.status.charAt(0).toUpperCase() + store.status.slice(1)"></span>
+                            </span>
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="mt-4 flex space-x-2">
+                            <template x-if="store.status === 'pending'">
+                                <a :href="'/stores/' + store.slug + '/approve/'" class="bg-green-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-green-600">
+                                    Approve
+                                </a>
+                                <a :href="'/stores/' + store.slug + '/reject/'" class="bg-red-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-red-600">
+                                    Reject
+                                </a>
+                            </template>
+                            <template x-if="store.status === 'approved'">
+                                <a :href="'/stores/' + store.slug + '/suspend/'" class="bg-orange-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-orange-600">
+                                    Suspend
+                                </a>
+                            </template>
+                            <template x-if="store.status === 'suspended'">
+                                <a :href="'/stores/' + store.slug + '/unsuspend/'" class="bg-green-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-green-600">
+                                    Unsuspend
+                                </a>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

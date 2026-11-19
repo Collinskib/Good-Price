@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+
+{% block title %}Orders - {{ store.name }} - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Orders</h1>
+            <a href="{% url 'stores:dashboard' %}" class="text-primary hover:text-primary-dark font-medium">
+                ← Back to Dashboard
+            </a>
+        </div>
+        
+        <!-- Filters -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <select id="statusFilter" @change="$dispatch('filter-changed')" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                        <option value="all">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="processing">Processing</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="refunded">Refunded</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Sort By</label>
+                    <select id="sortBy" @change="$dispatch('filter-changed')" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                        <option value="created_at">Date</option>
+                        <option value="total_price">Total</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Order</label>
+                    <select id="sortOrder" @change="$dispatch('filter-changed')" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                        <option value="desc">Newest First</option>
+                        <option value="asc">Oldest First</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Orders Table -->
+        <div class="bg-white rounded-lg shadow overflow-hidden"
+             x-data="{ 
+                 orders: [
+                    {% for item in order_items %}
+                    {
+                        'item_id': {{ item.id }},
+                        'order_number': '{{ item.order.order_number }}',
+                        'order_date': '{{ item.order.created_at|date:"M d, Y" }}',
+                        'customer_email': '{{ item.order.user.email|default:item.order.guest_email }}',
+                        'product_name': '{{ item.product_name }}',
+                        'variant_name': '{{ item.variant_name|default:"" }}',
+                        'quantity': {{ item.quantity }},
+                        'total_price': '{{ item.total_price }}',
+                        'status': '{{ item.status }}',
+                        'tracking_number': '{{ item.tracking_number|default:"" }}',
+                        'carrier': '{{ item.carrier|default:"" }}',
+                    }{% if not forloop.last %},{% endif %}
+                    {% endfor %}
+                 ],
+                 loading: false,
+                 ...$fetchWithTimeout(8000),
+                 loadOrders() {
+                     this.loading = true;
+                     const statusFilter = document.getElementById('statusFilter').value;
+                     const sortBy = document.getElementById('sortBy').value;
+                     const sortOrder = document.getElementById('sortOrder').value;
+                     
+                     const params = new URLSearchParams();
+                     if (statusFilter !== 'all') params.append('status', statusFilter);
+                     params.append('sort_by', sortBy);
+                     params.append('sort_order', sortOrder);
+                     
+                     fetch(`/api/stores/dashboard/orders/?${params}`)
+                         .then(response => response.json())
+                         .then(data => {
+                             this.orders = data.results;
+                             this.loading = false;
+                         })
+                         .catch(err => {
+                             console.error('Failed to load orders:', err);
+                             this.loading = false;
+                         });
+                 }
+             }"
+             x-init="loadOrders()"
+             @filter-changed="loadOrders()">
+            
+            <!-- Loading State -->
+            <div x-show="loading" class="p-12 text-center">
+                <svg class="animate-spin h-8 w-8 mx-auto text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600">Loading orders...</p>
+            </div>
+            
+            <!-- Empty State -->
+            <div x-show="!loading && orders.length === 0" class="p-12 text-center">
+                <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414-2.414a1 1 0 01-.707-.293h-3.172a1 1 0 01-.707.293l-2.414 2.414a1 1 0 00-.707.293H6"></path>
+                </svg>
+                <h2 class="text-xl font-semibold text-gray-900 mb-2">No orders found</h2>
+                <p class="text-gray-600">Try adjusting your filters or wait for new orders.</p>
+            </div>
+            
+            <!-- Orders List -->
+            <div x-show="!loading && orders.length > 0" class="divide-y">
+                <template x-for="order in orders" :key="order.item_id">
+                    <div class="p-6 hover:bg-gray-50 transition">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-4 mb-2">
+                                    <p class="font-semibold text-gray-900">Order #{{ order.order_number }}</p>
+                                    <span class="text-sm text-gray-500">{{ order.order_date }}</span>
+                                    <span class="px-2 py-1 rounded-full text-xs font-medium"
+                                          :class="{
+                                              'bg-yellow-100 text-yellow-800': order.status === 'pending',
+                                              'bg-blue-100 text-blue-800': order.status === 'confirmed',
+                                              'bg-purple-100 text-purple-800': order.status === 'processing',
+                                              'bg-green-100 text-green-800': order.status === 'shipped',
+                                              'bg-teal-100 text-teal-800': order.status === 'delivered',
+                                              'bg-red-100 text-red-800': order.status === 'cancelled',
+                                              'bg-gray-100 text-gray-800': order.status === 'refunded',
+                                          }">
+                                        {{ order.status|title }}
+                                    </span>
+                                </div>
+                                
+                                <div class="space-y-2">
+                                    <p class="text-sm text-gray-600">
+                                        <span class="font-medium text-gray-900">Customer:</span> {{ order.customer_email }}
+                                    </p>
+                                    <p class="text-sm text-gray-600">
+                                        <span class="font-medium text-gray-900">Product:</span> {{ order.product_name }}
+                                        <span x-show="order.variant_name">({{ order.variant_name }})</span>
+                                    </p>
+                                    <p class="text-sm text-gray-600">
+                                        <span class="font-medium text-gray-900">Quantity:</span> {{ order.quantity }}
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="text-right ml-4">
+                                <p class="text-lg font-bold text-gray-900">KES {{ order.total_price }}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="mt-4 pt-4 border-t flex items-center justify-between">
+                            <!-- Status Update Button -->
+                            <button @click="$dispatch('open-status-update', { itemId: {{ order.item_id }} })" class="text-sm text-primary hover:text-primary-dark font-medium">
+                                Update Status
+                            </button>
+                            
+                            <!-- Tracking Info Display -->
+                            <div x-show="order.tracking_number" class="text-sm text-gray-600">
+                                <span class="font-medium">Tracking:</span> {{ order.tracking_number }}
+                                <span x-show="order.carrier">via {{ order.carrier }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            
+            <!-- Status Update Modal -->
+            <div x-data="{ 
+                 expanded: false,
+                 selectedOrder: null,
+                 newStatus: 'pending',
+                 trackingNumber: '',
+                 carrier: '',
+                 ...$fetchWithTimeout(8000)
+             }"
+             @open-status-update.window="if (event.detail.itemId) { selectedOrder = orders.find(o => o.item_id === event.detail.itemId); expanded = true; }"
+             x-show="expanded"
+             class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Update Order Status</h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                            <select x-model="newStatus" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                                <option value="pending">Pending</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="processing">Processing</option>
+                                <option value="shipped">Shipped</option>
+                                <option value="delivered">Delivered</option>
+                                <option value="cancelled">Cancelled</option>
+                                <option value="refunded">Refunded</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Tracking Number</label>
+                            <input type="text" x-model="trackingNumber" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Carrier</label>
+                            <input type="text" x-model="carrier" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                        </div>
+                        
+                        <div class="flex space-x-2">
+                            <button @click="async () => {
+                                if (selectedOrder) {
+                                    try {
+                                        const data = await fetch(`/api/stores/dashboard/orders/${selectedOrder.item_id}/status/`, {
+                                            method: 'PATCH',
+                                            headers: { 
+                                                'Content-Type': 'application/json',
+                                                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value 
+                                            },
+                                            body: JSON.stringify({
+                                                status: newStatus,
+                                                tracking_number: trackingNumber,
+                                                carrier: carrier
+                                            })
+                                        });
+                                        if (data.ok) {
+                                            const result = await data.json();
+                                            // Update local order data
+                                            selectedOrder.status = result.status;
+                                            selectedOrder.tracking_number = result.tracking_number;
+                                            selectedOrder.carrier = result.carrier;
+                                            expanded = false;
+                                            loadOrders();
+                                        } else {
+                                            error = 'Failed to update status';
+                                        }
+                                    } catch (err) {
+                                        error = err.message;
+                                    }
+                                }
+                            }"
+                                    :disabled="loading"
+                                    class="flex-1 bg-primary text-white py-2 px-4 rounded-md font-medium hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed">
+                                <span x-show="!loading">Update</span>
+                                <span x-show="loading">Updating...</span>
+                            </button>
+                            <button @click="expanded = false" class="flex-1 bg-gray-200 text-gray-700 py-2 px-4 rounded-md font-medium hover:bg-gray-300">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Error State -->
+                    <div x-show="error" class="mt-4 text-sm text-red-600" x-text="error"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

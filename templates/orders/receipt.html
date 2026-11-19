@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Receipt #{{ order.order_number }} — Good Price{% endblock %}
+
+{% block extra_css %}
+<style>
+  .receipt-page {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .receipt-container {
+    max-width: 800px;
+    margin: 2rem auto;
+    background: #ffffff;
+    border-radius: 1rem;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+  }
+  .receipt-qr svg {
+    width: 8rem !important;
+    height: 8rem !important;
+    display: block;
+  }
+  @media print {
+    header, footer, .no-print, nav, .sticky, [x-cloak], .mobile-menu {
+      display: none !important;
+    }
+    body {
+      background: #ffffff !important;
+    }
+    .receipt-page {
+      padding: 0 !important;
+      background: #ffffff !important;
+    }
+    .receipt-container {
+      margin: 0 !important;
+      max-width: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    .receipt-container > div {
+      padding: 1.5rem !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="receipt-page min-h-screen bg-gray-50 py-8">
+  <div class="container mx-auto px-4">
+    <div class="receipt-container">
+      <div class="p-8 md:p-12">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-6 border-b border-gray-200">
+          <div class="flex items-center space-x-4 mb-4 md:mb-0">
+            <img src="{% static 'images/logo.jpeg' %}" alt="Good Price" class="h-14 w-auto rounded-lg">
+            <div>
+              <h1 class="text-2xl font-bold text-gray-900">Good Price</h1>
+              <p class="text-sm text-gray-500">Wholesale Deals You Can Trust</p>
+            </div>
+          </div>
+          <div class="text-left md:text-right">
+            <p class="text-sm text-gray-500 uppercase tracking-wide">Receipt</p>
+            <p class="text-xl font-bold text-primary">#{{ order.order_number }}</p>
+            <p class="text-sm text-gray-500">{{ order.created_at|date:"F d, Y H:i" }}</p>
+          </div>
+        </div>
+
+        <!-- Order info -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+          <div>
+            <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Bill To</h2>
+            <p class="text-gray-900 font-medium">
+              {{ order.shipping_address.get_full_name|default:order.user.email }}
+            </p>
+            <p class="text-gray-600 text-sm mt-1">{{ order.shipping_address.get_full_address }}</p>
+            {% if order.shipping_address.email %}
+            <p class="text-gray-600 text-sm">{{ order.shipping_address.email }}</p>
+            {% endif %}
+            {% if order.shipping_address.phone %}
+            <p class="text-gray-600 text-sm">{{ order.shipping_address.phone }}</p>
+            {% endif %}
+          </div>
+          <div>
+            <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Payment Details</h2>
+            <p class="text-gray-900 text-sm"><span class="font-medium">Method:</span> {{ order.get_payment_method_display }}</p>
+            <p class="text-gray-900 text-sm"><span class="font-medium">Status:</span> {{ order.get_payment_status_display }}</p>
+            {% if order.payment_reference %}
+            <p class="text-gray-900 text-sm"><span class="font-medium">Reference:</span> {{ order.payment_reference }}</p>
+            {% endif %}
+            {% if order.paid_at %}
+            <p class="text-gray-900 text-sm"><span class="font-medium">Paid At:</span> {{ order.paid_at|date:"F d, Y H:i" }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Items table -->
+        <div class="overflow-x-auto mb-8">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b-2 border-primary">
+                <th class="py-3 text-sm font-semibold text-gray-600 uppercase">Item</th>
+                <th class="py-3 text-sm font-semibold text-gray-600 uppercase text-right">Qty</th>
+                <th class="py-3 text-sm font-semibold text-gray-600 uppercase text-right">Unit Price</th>
+                <th class="py-3 text-sm font-semibold text-gray-600 uppercase text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in order.items.all %}
+              <tr class="border-b border-gray-100">
+                <td class="py-4 pr-4">
+                  <p class="font-medium text-gray-900">{{ item.product_name }}</p>
+                  {% if item.variant_name %}
+                  <p class="text-sm text-gray-500">{{ item.variant_name }}</p>
+                  {% endif %}
+                </td>
+                <td class="py-4 text-right text-gray-900">{{ item.quantity }}</td>
+                <td class="py-4 text-right text-gray-900">KES {{ item.unit_price }}</td>
+                <td class="py-4 text-right font-semibold text-gray-900">KES {{ item.total_price }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Totals -->
+        <div class="flex justify-end mb-8">
+          <div class="w-full md:w-1/2">
+            <div class="flex justify-between py-2 text-sm text-gray-600">
+              <span>Subtotal</span>
+              <span class="font-medium text-gray-900">KES {{ order.subtotal }}</span>
+            </div>
+            <div class="flex justify-between py-2 text-sm text-gray-600">
+              <span>Shipping</span>
+              <span class="font-medium text-gray-900">KES {{ order.shipping_total }}</span>
+            </div>
+            {% if order.tax_total %}
+            <div class="flex justify-between py-2 text-sm text-gray-600">
+              <span>Tax</span>
+              <span class="font-medium text-gray-900">KES {{ order.tax_total }}</span>
+            </div>
+            {% endif %}
+            {% if order.discount_total %}
+            <div class="flex justify-between py-2 text-sm text-gray-600">
+              <span>Discount</span>
+              <span class="font-medium text-gray-900">-KES {{ order.discount_total }}</span>
+            </div>
+            {% endif %}
+            <div class="flex justify-between py-3 border-t-2 border-primary mt-2 text-lg font-bold text-gray-900">
+              <span>Total</span>
+              <span>KES {{ order.total }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR verification -->
+        <div class="bg-slate-50 rounded-xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="flex-1">
+            <h3 class="text-lg font-bold text-gray-900 mb-1">Verify this receipt</h3>
+            <p class="text-sm text-gray-600">Scan the QR code to confirm this purchase. Each receipt is tied to order <span class="font-mono text-primary">{{ order.order_number }}</span>.</p>
+          </div>
+          <div class="receipt-qr bg-white p-3 rounded-lg shadow-sm">
+            {{ qr_svg }}
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-8 pt-6 border-t border-gray-200 text-center text-sm text-gray-500">
+          <p>Thank you for shopping with Good Price.</p>
+          <p class="mt-1">Questions? Contact support at support@goodprice.co.ke</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-3xl mx-auto mt-6 text-center no-print">
+      <button onclick="window.print()" class="inline-flex items-center px-6 py-3 bg-primary hover:bg-primary-dark text-white font-semibold rounded-lg shadow-md transition">
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+        Download / Print Receipt
+      </button>
+      <p class="text-xs text-gray-400 mt-2">Use your browser's print dialog to save as PDF.</p>
+    </div>
+  </div>
+</main>
+{% endblock %}

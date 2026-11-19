@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Good Price Accessories — Shop Smart, Save More{% endblock %}
+{% block meta_description %}Shop Good Price for top-quality phone accessories, chargers, cables, earphones, and home gadgets at affordable prices.{% endblock %}
+{% block meta_keywords %}accessories, chargers, cables, earphones, power banks, electricals, gas cookers, Kenya{% endblock %}
+{% block og_title %}Good Price Accessories — Shop Smart, Save More{% endblock %}
+{% block og_description %}Top Quality Products | Affordable Prices | Trusted by Thousands{% endblock %}
+
+{% block content %}
+<style>
+.hero-pattern {
+  background:
+    radial-gradient(circle at 85% 55%, rgba(180, 214, 179, 1) 0%, transparent 35%),
+    linear-gradient(180deg, #E1EFE0 0%, #EDF4EA 60%, #F8F8F8 100%);
+}
+.hero-mask {
+  -webkit-mask-image: linear-gradient(to right, black 0%, black 94%, transparent 100%),
+                      linear-gradient(to bottom, transparent 0%, black 6%, black 94%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, black 0%, black 94%, transparent 100%),
+              linear-gradient(to bottom, transparent 0%, black 6%, black 94%, transparent 100%);
+  mask-composite: intersect;
+}
+.category-card {
+  transition: all 0.3s ease;
+}
+.category-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 25px -5px rgba(6,78,59,0.15);
+}
+</style>
+
+<!-- Hero -->
+<section class="hero-pattern relative text-secondary overflow-hidden">
+  <div class="container mx-auto px-4 py-6 md:py-10">
+    <div class="grid hero2col:grid-cols-12 gap-8 md:gap-10 items-center h-full">
+      <div class="hero2col:col-span-5 text-center hero2col:text-left">
+        <p class="text-primary font-bold tracking-widest uppercase mb-2 text-xs md:text-sm">Premium Quality Accessories</p>
+        <h1 class="text-2xl md:text-4xl font-extrabold leading-tight mb-3">
+          Shop Smart,<br>
+          <span class="text-primary">Save More</span>
+        </h1>
+        <p class="text-gray-600 text-sm md:text-base mb-5">Top Quality Products | Affordable Prices | Trusted by Thousands</p>
+        <a href="{% url 'catalog:browse' %}" class="inline-flex items-center gap-2 bg-secondary hover:bg-secondary-light text-white font-bold py-2.5 px-6 rounded-full transition shadow-lg text-sm">
+          Shop Now
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+          </svg>
+        </a>
+      </div>
+      <div class="hero2col:col-span-7 overflow-hidden">
+        <picture>
+          <source srcset="/media/gp2.webp" type="image/webp">
+          <img src="/media/gp2.png" alt="Good Price Accessories" class="hero-mask w-full h-auto hero2col:max-h-80 hero2col:object-contain" width="943" height="404" fetchpriority="high" decoding="async">
+        </picture>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+
+
+<!-- Categories -->
+<section class="py-6 md:py-8 bg-transparent">
+  <div class="container mx-auto px-4">
+    <div class="text-center mb-6">
+      <h2 class="text-xl md:text-2xl font-bold text-secondary inline-block tracking-widest uppercase border-b-4 border-accent pb-2">Shop By Category</h2>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+      {% for category in categories %}
+        <a href="{% url 'catalog:category' category.slug %}" class="category-card relative block overflow-hidden rounded-xl h-36 md:h-44 shadow-sm group">
+          {% if category.image or category.image_file %}
+            <img src="{% if category.image %}{{ category.image }}{% else %}{{ category.image_file.url }}{% endif %}" alt="{{ category.name }}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" decoding="async">
+          {% else %}
+            <div class="absolute inset-0 bg-primary/10 flex items-center justify-center">
+              <span class="text-5xl md:text-6xl font-bold text-primary/30">{{ category.name|first|upper }}</span>
+            </div>
+          {% endif %}
+          <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/70 to-transparent">
+            <h3 class="font-bold text-xs md:text-sm text-white uppercase tracking-wide line-clamp-2 leading-tight" style="text-shadow: 0 1px 4px rgba(0,0,0,0.8)">{{ category.name }}</h3>
+          </div>
+        </a>
+      {% empty %}
+        <p class="col-span-full text-center text-gray-500">No categories yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- All Products -->
+<section class="py-12 md:py-16 bg-transparent">
+  <div class="container mx-auto px-4">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-xl md:text-2xl font-bold text-secondary tracking-widest uppercase">All Products</h2>
+    </div>
+    {% if products %}
+      <div id="all-products-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {% for product in products %}
+          {% include 'partials/product_card.html' with reveal_index=forloop.counter0 %}
+        {% endfor %}
+      </div>
+
+      <div id="load-more-loading" class="hidden text-center py-6 text-sm text-gray-600">
+        <svg class="animate-spin h-5 w-5 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        Loading more products...
+      </div>
+
+      {% if products.has_next %}
+        <div id="infinite-scroll-sentinel" class="h-8 mt-4" data-next-page="{{ products.next_page_number }}"></div>
+      {% endif %}
+    {% else %}
+      <div class="text-center py-12 bg-white rounded-2xl border border-gray-100">
+        <h3 class="text-lg font-medium text-gray-900">No products available yet</h3>
+        <p class="text-gray-500 mt-1">Check back soon for new arrivals.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+(function () {
+    const sentinel = document.getElementById('infinite-scroll-sentinel');
+    const loadingEl = document.getElementById('load-more-loading');
+    const grid = document.getElementById('all-products-grid');
+    if (!sentinel || !grid) return;
+
+    let loading = false;
+
+    async function loadMore() {
+        if (loading) return;
+        const nextPage = parseInt(sentinel.dataset.nextPage || '2', 10);
+        loading = true;
+        if (loadingEl) loadingEl.classList.remove('hidden');
+        try {
+            const response = await fetch(window.location.pathname + '?page=' + nextPage, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('Failed to load more products');
+            const html = await response.text();
+            if (!html.trim()) {
+                // No more products — stop observing and remove the sentinel
+                observer.disconnect();
+                sentinel.remove();
+                return;
+            }
+            grid.insertAdjacentHTML('beforeend', html);
+            sentinel.dataset.nextPage = String(nextPage + 1);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            loading = false;
+            if (loadingEl) loadingEl.classList.add('hidden');
+        }
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) loadMore();
+        });
+    }, { rootMargin: '400px' });
+
+    observer.observe(sentinel);
+})();
+</script>
+{% endblock %}

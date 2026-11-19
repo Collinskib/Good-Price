@@ -1,0 +1,20 @@
+{
+  "name": "good-price",
+  "version": "1.0.0",
+  "description": "A Django-based e-commerce platform with multi-role support for buyers, store owners, and platform administrators.",
+  "main": "tailwind.config.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build:css": "tailwindcss -i static/src/input.css -o static/css/site.css --minify",
+    "watch:css": "tailwindcss -i static/src/input.css -o static/css/site.css --watch"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}

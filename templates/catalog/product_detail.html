@@ -1,0 +1,523 @@
+{% extends 'base.html' %}
+{% load seo_extras %}
+{% load whatsapp_tags %}
+
+{% block title %}{{ product.name }} — Good Price{% endblock %}
+{% block meta_description %}Buy {{ product.name }} at KES {{ product.get_min_price|stringformat:".2f" }} from {{ product.store.name }} on Good Price. {{ product.description|default:product.name|striptags|truncatewords:25 }}{% endblock %}
+{% block meta_keywords %}{{ product.name }}, {{ product.store.name }}, {{ product.category.name|default:"" }}, wholesale, Kenya, Good Price{% endblock %}
+{% block og_title %}{{ product.name }} — Good Price{% endblock %}
+{% block og_description %}{{ product.description|default:product.name|striptags|truncatewords:30 }}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_image %}{% with pi=product.get_primary_image_url|absolute_uri:request %}{% if pi %}{{ pi }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price{% endif %}{% endwith %}{% endblock %}
+{% block twitter_image %}{% with pi=product.get_primary_image_url|absolute_uri:request %}{% if pi %}{{ pi }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price{% endif %}{% endwith %}{% endblock %}
+{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{% url 'catalog:product_detail' product.store.slug product.slug %}{% endblock %}
+
+{% block extra_head %}
+{% url 'home' as home_url %}
+{% url 'catalog:product_detail' product.store.slug product.slug as product_url %}
+{% if product.category %}{% url 'catalog:category' product.category.slug as category_url %}{% endif %}
+{% with product_description=product.description|default:product.name|striptags %}
+{% with product_image=product.get_primary_image_url|absolute_uri:request %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": {{ product.name|json }},
+  "image": {{ product_image|default:"https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price"|json }},
+  "description": {{ product_description|json }},
+  "sku": {{ product.id|json }},
+  "brand": {
+    "@type": "Brand",
+    "name": {{ product.store.name|json }}
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": {{ product_url|absolute_uri:request|json }},
+    "priceCurrency": "KES",
+    "price": {{ product.get_min_price|stringformat:".2f"|json }},
+    "availability": "{% if product.is_in_stock %}https://schema.org/InStock{% else %}https://schema.org/OutOfStock{% endif %}",
+    "itemCondition": "https://schema.org/NewCondition",
+    "seller": {
+      "@type": "Organization",
+      "name": {{ product.store.name|json }}
+    }
+  }{% if review_count %},
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": {{ avg_rating|stringformat:".1f"|json }},
+    "reviewCount": {{ review_count|json }}{% endif %}
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": {{ home_url|absolute_uri:request|json }}
+    }{% if product.category %},
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ product.category.name|json }},
+      "item": {{ category_url|absolute_uri:request|json }}
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": {{ product.name|json }},
+      "item": {{ product_url|absolute_uri:request|json }}
+    }{% else %},
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ product.name|json }},
+      "item": {{ product_url|absolute_uri:request|json }}
+    }{% endif %}
+  ]
+}
+</script>
+{% endwith %}{% endwith %}
+{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)]">
+    <!-- Breadcrumb -->
+    <div class="bg-gray-100">
+        <div class="container mx-auto px-4 py-4">
+            <nav class="flex items-center space-x-2 text-sm">
+                <a href="{% url 'home' %}" class="text-gray-600 hover:text-primary">Home</a>
+                <span class="text-gray-400">/</span>
+                {% if product.category %}
+                    <a href="{% url 'catalog:category' product.category.slug %}" class="text-gray-600 hover:text-primary">{{ product.category.name }}</a>
+                    <span class="text-gray-400">/</span>
+                {% endif %}
+                <span class="text-gray-900">{{ product.name }}</span>
+            </nav>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Image Gallery -->
+            <div x-data="{ 
+                currentImage: 0,
+                images: [{% for image in product.images.all %}'{{ image.image }}'{% if not forloop.last %},{% endif %}{% endfor %}]
+            }">
+                <!-- Main Image -->
+                <div class="relative bg-white rounded-lg overflow-hidden aspect-square">
+                    <img :src="images[currentImage]" 
+                         alt="{{ product.name }}" 
+                         class="w-full h-full object-contain"
+                         fetchpriority="high"
+                         decoding="async">
+                    
+                    <!-- Navigation Arrows -->
+                    <button @click="currentImage = (currentImage - 1 + images.length) % images.length"
+                            class="absolute left-2 top-1/2 transform -translate-y-1/2 bg-white rounded-full p-2 shadow hover:bg-gray-100">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                    <button @click="currentImage = (currentImage + 1) % images.length"
+                            class="absolute right-2 top-1/2 transform -translate-y-1/2 bg-white rounded-full p-2 shadow hover:bg-gray-100">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Thumbnails -->
+                {% if product.images.count > 1 %}
+                    <div class="flex space-x-2 mt-4">
+                        <template x-for="(image, index) in images" :key="index">
+                            <button @click="currentImage = index"
+                                    :class="currentImage === index ? 'ring-2 ring-primary' : ''"
+                                    class="w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden flex-shrink-0">
+                                <img :src="image" alt="Thumbnail" class="w-full h-full object-cover" loading="lazy" decoding="async">
+                            </button>
+                        </template>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Product Info -->
+            <div x-data="{
+                purchaseType: '{{ default_purchase_type }}',
+                retailPrice: '{{ product.retail_price|default:product.base_price }}',
+                wholesalePrice: '{{ product.wholesale_price|default:product.base_price }}',
+                minRetailQty: 1,
+                minWholesaleQty: {{ product.wholesale_minimum_quantity }},
+                quantity: {% if user_can_wholesale %}{{ product.wholesale_minimum_quantity|default:1 }}{% else %}1{% endif %},
+                selectedVariant: '',
+                selectedVariantRetail: '{{ product.retail_price|default:product.base_price }}',
+                selectedVariantWholesale: '{{ product.wholesale_price|default:product.base_price }}',
+                selectedVariantStock: {{ product.is_in_stock|yesno:'true,false' }},
+                hasVariants: {{ product.variants.exists|yesno:'true,false' }},
+                adding: false,
+                ordering: false,
+                error: null,
+                added: false,
+                minForType() {
+                    return this.purchaseType === 'wholesale' ? this.minWholesaleQty : this.minRetailQty;
+                },
+                priceForType() {
+                    return this.purchaseType === 'wholesale'
+                        ? (this.selectedVariantWholesale || this.wholesalePrice)
+                        : (this.selectedVariantRetail || this.retailPrice);
+                }
+            }"
+            x-init="$watch('purchaseType', value => { quantity = Math.max(value === 'wholesale' ? minWholesaleQty : minRetailQty, quantity); })">
+                <!-- Store Name -->
+                <p class="text-sm text-gray-500 mb-2">
+                    Sold by <a href="#" class="text-primary hover:text-primary-dark">{{ product.store.name }}</a>
+                </p>
+
+                <!-- Product Name -->
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ product.name }}</h1>
+
+                {% comment %}Rating — temporarily hidden, to be implemented later
+                <div class="flex items-center mb-4">
+                    {% include 'partials/star_rating.html' with rating=avg_rating %}
+                    <span class="text-sm text-gray-600 ml-2">({{ review_count }} reviews)</span>
+                </div>
+                {% endcomment %}
+
+                <!-- Price -->
+                <div class="mb-6">
+                    <span class="text-3xl font-bold text-gray-900" x-text="'KES ' + priceForType()">
+                        KES {{ product.wholesale_price|default:product.base_price }}
+                    </span>
+                    <div class="text-sm text-gray-600 mt-1">
+                        Wholesale price (min {{ product.wholesale_minimum_quantity }})
+                    </div>
+                </div>
+
+                <!-- Stock Status -->
+                <div class="mb-6">
+                    {% if product.always_in_stock %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                            Always in Stock
+                        </span>
+                    {% elif product.is_in_stock %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                            In Stock
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">
+                            Out of Stock
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Purchase Options -->
+                <div class="mb-6 space-y-6">
+                    <!-- Purchase Type -->
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-900 mb-2">Purchase Type</h3>
+                        <div class="border rounded-lg p-3 bg-gray-50">
+                            <div class="font-medium text-sm">Wholesale</div>
+                            <div class="text-sm text-gray-600">Minimum order {{ product.wholesale_minimum_quantity }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Variant Selector -->
+                    {% if product.variants.exists %}
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-900 mb-2">Select Variant</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {% for variant in product.variants.all %}
+                                    <button type="button" @click="selectedVariant = '{{ variant.id }}'; selectedVariantRetail = '{{ variant.get_price }}'; selectedVariantWholesale = '{{ variant.get_wholesale_price }}'; selectedVariantStock = {{ variant.is_in_stock|yesno:'true,false' }}"
+                                            :class="selectedVariant === '{{ variant.id }}' ? 'ring-2 ring-primary' : 'border-gray-300'"
+                                            class="border rounded-lg p-3 text-left hover:border-primary transition">
+                                        <div class="font-medium text-sm">{{ variant.name }}</div>
+                                        <div class="text-sm text-gray-600">
+                                            KES {{ variant.get_wholesale_price }}
+                                        </div>
+                                        {% if not variant.is_in_stock %}
+                                            <div class="text-xs text-red-600">Out of Stock</div>
+                                        {% endif %}
+                                    </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Quantity Selector -->
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-900 mb-2">Quantity</h3>
+                        <div class="flex items-center space-x-3">
+                            <button type="button" @click="quantity = Math.max(minForType(), quantity - 1)"
+                                    :disabled="quantity <= minForType()"
+                                    class="w-10 h-10 rounded-lg border border-gray-300 flex items-center justify-center hover:bg-gray-100 disabled:opacity-50">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                </svg>
+                            </button>
+                            <input type="number" x-model="quantity" :min="minForType()"
+                                   class="w-20 text-center border border-gray-300 rounded-lg py-2">
+                            <button type="button" @click="quantity++"
+                                    class="w-10 h-10 rounded-lg border border-gray-300 flex items-center justify-center hover:bg-gray-100">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1" x-text="'Minimum order: ' + minForType()">Minimum order: 1</p>
+                    </div>
+
+                    <!-- Add to Cart -->
+                    <form action="{% if user.is_authenticated %}{% url 'orders:cart-item-add' %}{% else %}{% url 'orders:guest-cart' %}{% endif %}" method="POST"
+                          @submit.prevent="async (e) => {
+                              const form = e.target;
+                              const formData = new FormData(form);
+                              const action = e.submitter?.value || 'add_to_cart';
+                              const isOrderNow = ['order_now', 'order_now_card'].includes(action);
+                              adding = action === 'add_to_cart';
+                              ordering = isOrderNow;
+                              error = null;
+                              if (hasVariants && !selectedVariant) {
+                                  error = 'Please select a variant';
+                                  adding = false;
+                                  ordering = false;
+                                  return;
+                              }
+                              if (isOrderNow) {
+                                  if (!{{ user.is_authenticated|yesno:'true,false' }}) {
+                                      window.location.href = '{% url 'accounts:login' %}?next=' + encodeURIComponent(window.location.pathname);
+                                      return;
+                                  }
+                                  const addressId = {{ default_shipping_address.id|default:'null' }};
+                                  if (!addressId) {
+                                      // No default address: save the item to cart and go to shipping step
+                                      try {
+                                          const cartResponse = await fetch(form.getAttribute('action'), {
+                                              method: 'POST',
+                                              body: formData,
+                                              headers: {
+                                                  'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+                                                  'Accept': 'application/json'
+                                              }
+                                          });
+                                          if (cartResponse.ok) {
+                                              window.location.href = '{% url 'orders:checkout_shipping' %}';
+                                          } else {
+                                              const cartData = await cartResponse.json().catch(() => ({}));
+                                              error = cartData.error || 'Could not add item to cart.';
+                                          }
+                                      } catch (err) {
+                                          error = err.message;
+                                      } finally {
+                                          adding = false;
+                                          ordering = false;
+                                      }
+                                      return;
+                                  }
+                                  const csrfToken = formData.get('csrfmiddlewaretoken');
+                                  try {
+                                      const response = await fetch('{% url 'orders:order_create_api' %}', {
+                                          method: 'POST',
+                                          headers: {
+                                              'Content-Type': 'application/json',
+                                              'X-CSRFToken': csrfToken,
+                                              'Accept': 'application/json'
+                                          },
+                                          body: JSON.stringify({
+                                              items: [{
+                                                  product_id: {{ product.id }},
+                                                  variant_id: selectedVariant || null,
+                                                  quantity: parseInt(quantity) || 1
+                                              }],
+                                              shipping_address_id: addressId,
+                                              payment_method: action === 'order_now_card' ? 'card' : (purchaseType === 'wholesale' ? 'bank' : 'mpesa'),
+                                              purchase_type: purchaseType
+                                          })
+                                      });
+                                      const data = await response.json().catch(() => ({}));
+                                      if (response.ok && data.order_number) {
+                                          if (data.whatsapp_url) {
+                                              window.open(data.whatsapp_url, '_blank');
+                                              window.location.href = data.confirmation_url || '{% url 'orders:checkout_payment' %}';
+                                          } else {
+                                              window.location.href = '{% url 'orders:checkout_payment' %}';
+                                          }
+                                      } else {
+                                          error = data.error || data.detail || 'Failed to create order. Please try again.';
+                                      }
+                                  } catch (err) {
+                                      error = err.message;
+                                  } finally {
+                                      adding = false;
+                                      ordering = false;
+                                  }
+                                  return;
+                              }
+                              try {
+                                  const response = await fetch(form.getAttribute('action'), {
+                                      method: 'POST',
+                                      body: formData,
+                                      headers: {
+                                          'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+                                          'Accept': 'application/json'
+                                      }
+                                  });
+                                  const data = await response.json().catch(() => ({}));
+                                  if (response.ok) {
+                                      added = true;
+                                      $store.cart.count = data.cart_count !== undefined ? data.cart_count : ($store.cart.count + 1);
+                                      $store.cart.saveCart();
+                                      setTimeout(() => added = false, 2000);
+                                  } else {
+                                      error = data.error || data.detail || 'Failed to add to cart';
+                                  }
+                              } catch (err) {
+                                  error = err.message;
+                              } finally {
+                                  adding = false;
+                                  ordering = false;
+                              }
+                          }">
+                        {% csrf_token %}
+                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                        <input type="hidden" name="variant_id" :value="selectedVariant">
+                        <input type="hidden" name="quantity" :value="quantity">
+                        <input type="hidden" name="purchase_type" :value="purchaseType">
+
+                        <div class="grid grid-cols-1 gap-3">
+                            <button type="submit" name="action" value="add_to_cart"
+                                    :disabled="adding || ordering || (hasVariants ? (!selectedVariant || !selectedVariantStock) : !{{ product.is_in_stock|yesno:'true,false' }})"
+                                    class="w-full bg-white text-primary border border-primary px-[clamp(0.5rem,2vw,0.75rem)] py-[clamp(0.375rem,1.2vw,0.75rem)] rounded-lg text-[clamp(0.75rem,2vw,1rem)] font-medium hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition">
+                                <span x-show="!adding && !added">Add to Cart</span>
+                                <span x-show="adding">Adding...</span>
+                                <span x-show="added">Added!</span>
+                            </button>
+                        </div>
+
+                        <div x-show="error" class="mt-3 text-sm text-red-600" x-text="error"></div>
+                    </form>
+
+                    <!-- Order on WhatsApp -->
+                    <a href="{% whatsapp_url product request %}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="mt-4 w-full flex items-center justify-center px-[clamp(0.5rem,2.5vw,1.5rem)] py-[clamp(0.5rem,1.4vw,0.875rem)] rounded-lg text-[clamp(0.875rem,2.2vw,1.1rem)] font-semibold text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600 transition shadow-md">
+                        <svg class="flex-shrink-0 w-[clamp(0.875rem,2.2vw,1.25rem)] h-[clamp(0.875rem,2.2vw,1.25rem)] mr-[clamp(0.25rem,0.6vw,0.5rem)]" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                        </svg>
+                        Order on WhatsApp
+                    </a>
+                </div>
+                
+                <!-- Description -->
+                <div class="mt-8">
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">Description</h3>
+                    <p class="text-gray-600">{{ product.description|default:"No description available." }}</p>
+                </div>
+
+                {% if product.key_features %}
+                <div class="mt-8">
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">Key Features</h3>
+                    <ul class="list-disc list-inside text-gray-600">
+                        {% for feature in product.key_features %}
+                            <li>{{ feature }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% comment %}Reviews Section — temporarily hidden, to be implemented later
+        <div class="mt-12">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Reviews & Ratings</h2>
+            
+            <!-- Rating Summary -->
+            <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <div class="flex items-center">
+                    <div class="text-4xl font-bold text-gray-900">{{ avg_rating|floatformat:1 }}</div>
+                    <div class="ml-4">
+                        {% include 'partials/star_rating.html' with rating=avg_rating %}
+                        <p class="text-sm text-gray-600 mt-1">{{ review_count }} reviews</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Review Form -->
+            {% if can_review %}
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Write a Review</h3>
+                    <form action="#" method="POST">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Rating</label>
+                            <select name="rating" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                                <option value="5">5 - Excellent</option>
+                                <option value="4">4 - Good</option>
+                                <option value="3">3 - Average</option>
+                                <option value="2">2 - Fair</option>
+                                <option value="1">1 - Poor</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Review</label>
+                            <textarea name="comment" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-md" required></textarea>
+                        </div>
+                        <button type="submit" class="bg-primary text-white py-2 px-4 rounded-md font-medium hover:bg-primary-dark">
+                            Submit Review
+                        </button>
+                    </form>
+                </div>
+            {% elif has_reviewed %}
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                    <p class="text-sm text-blue-800">You have already reviewed this product.</p>
+                </div>
+            {% else %}
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6">
+                    <p class="text-sm text-gray-600">You must purchase this product to write a review.</p>
+                </div>
+            {% endif %}
+            
+            <!-- Reviews List -->
+            <div class="space-y-4">
+                {% for review in reviews %}
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                                    <span class="text-sm font-medium">{{ review.buyer.email|first|upper }}</span>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-900">{{ review.buyer.email }}</p>
+                                    <p class="text-xs text-gray-500">{{ review.created_at|date:"M d, Y" }}</p>
+                                </div>
+                            </div>
+                            {% include 'partials/star_rating.html' with rating=review.rating %}
+                        </div>
+                        {% if review.title %}
+                            <h4 class="font-medium text-gray-900 mb-2">{{ review.title }}</h4>
+                        {% endif %}
+                        <p class="text-gray-600">{{ review.comment }}</p>
+                        
+                        <!-- Store Response -->
+                        {% if review.response %}
+                            <div class="mt-4 pl-4 border-l-2 border-gray-200">
+                                <p class="text-sm font-medium text-gray-900">Response from {{ review.store.name }}:</p>
+                                <p class="text-sm text-gray-600 mt-1">{{ review.response.response }}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <div class="text-center py-8">
+                        <p class="text-gray-600">No reviews yet. Be the first to review this product!</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endcomment %}
+    </div>
+</div>
+{% endblock %}

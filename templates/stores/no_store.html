@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}No Store - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-md mx-auto bg-white rounded-lg shadow p-8 text-center">
+            <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+            </svg>
+            <h1 class="text-2xl font-bold text-gray-900 mb-2">You don't have a store yet</h1>
+            <p class="text-gray-600 mb-6">Apply for a store to start selling products on Good Price.</p>
+            <a href="{% url 'stores:store-apply' %}" class="inline-block bg-primary text-white py-2 px-6 rounded-lg font-medium hover:bg-primary-dark transition">
+                Apply for a Store
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

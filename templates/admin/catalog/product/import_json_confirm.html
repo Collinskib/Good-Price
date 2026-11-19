@@ -1,0 +1,86 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a> &rsaquo;
+  <a href="{% url 'admin:catalog_product_changelist' %}">Products</a> &rsaquo;
+  <a href="{% url 'admin:catalog_product_import_json' %}">Import from JSON</a> &rsaquo;
+  Confirm
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Confirm JSON Import</h1>
+{% if has_errors %}
+<div class="messagelist">
+  <li class="error">Please fix the errors listed below before confirming the import.</li>
+</div>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <div class="module">
+    <table style="width:100%;">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Product</th>
+          <th>Store</th>
+          <th>Category</th>
+          <th>Changes</th>
+          <th>Variants / Images</th>
+          <th>Errors</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr class="{% if row.errors %}error{% elif row.is_new %}success{% endif %}">
+          <td>
+            {% if row.is_new %}
+            <strong style="color:#166534;">New</strong>
+            {% else %}
+            <strong style="color:#011c4b;">Update</strong>
+            {% endif %}
+          </td>
+          <td>{{ row.name }}</td>
+          <td>{{ row.store }}</td>
+          <td>{{ row.category }}</td>
+          <td>
+            {% if row.changes %}
+            <ul style="margin:0; padding-left:1rem;">
+              {% for change in row.changes %}
+              <li>{{ change.field }}: {% if change.old is not None %}{{ change.old }} &rarr; {% endif %}{{ change.new }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}-{% endif %}
+          </td>
+          <td>
+            {% if row.variants_action %}{{ row.variants_action }}<br>{% endif %}
+            {% if row.images_action %}{{ row.images_action }}{% endif %}
+          </td>
+          <td>
+            {% if row.errors %}
+            <ul style="margin:0; padding-left:1rem; color:#dc2626;">
+              {% for error in row.errors %}
+              <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}-{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not has_errors %}
+  <div class="submit-row">
+    <input type="submit" name="confirm" value="Confirm import" class="default">
+    <a href="{% url 'admin:catalog_product_import_json' %}" class="button cancel-link" style="margin-left:0.5rem;">Cancel</a>
+  </div>
+  {% else %}
+  <div class="submit-row">
+    <a href="{% url 'admin:catalog_product_import_json' %}" class="button cancel-link" style="margin-left:0.5rem;">Back</a>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

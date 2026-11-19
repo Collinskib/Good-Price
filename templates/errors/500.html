@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Server Error - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50 flex items-center justify-center">
+    <div class="text-center px-4">
+        <div class="mb-8">
+            <h1 class="text-9xl font-bold text-red-500">500</h1>
+        </div>
+        <h2 class="text-2xl font-semibold text-gray-900 mb-4">Server Error</h2>
+        <p class="text-gray-600 mb-8 max-w-md mx-auto">
+            Something went wrong on our end. Our team has been notified and we're working to fix it.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+            <a href="{% url 'home' %}" class="inline-block bg-primary text-white py-3 px-6 rounded-lg font-medium hover:bg-primary-dark transition">
+                Go to Homepage
+            </a>
+            <a href="javascript:location.reload()" class="inline-block bg-gray-200 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-300 transition">
+                Try Again
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

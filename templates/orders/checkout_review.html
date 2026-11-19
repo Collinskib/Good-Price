@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout - Review Order - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Checkout Progress -->
+        <div class="flex items-center justify-center mb-8">
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-medium">✓</div>
+                <span class="ml-2 text-sm font-medium text-green-600">Shipping</span>
+            </div>
+            <div class="w-16 h-1 bg-green-500 mx-2"></div>
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-medium">2</div>
+                <span class="ml-2 text-sm font-medium text-primary">Review</span>
+            </div>
+            <div class="w-16 h-1 bg-gray-300 mx-2"></div>
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-medium">3</div>
+                <span class="ml-2 text-sm font-medium text-gray-600">Payment</span>
+            </div>
+        </div>
+        
+        <h1 class="text-3xl font-bold text-gray-900 mb-8">Review Your Order</h1>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Order Review -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Shipping Address -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Shipping Address</h2>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <p class="font-medium text-gray-900">{{ shipping_address.get_full_name }}</p>
+                        <p class="text-gray-600">{{ shipping_address.get_full_address }}</p>
+                        <p class="text-gray-600">{{ shipping_address.email }}</p>
+                        <p class="text-gray-600">{{ shipping_address.phone }}</p>
+                    </div>
+                    <a href="{% url 'orders:checkout_shipping' %}" class="inline-block mt-4 text-sm text-primary hover:text-primary-dark">
+                        Change Address
+                    </a>
+                </div>
+                
+                <!-- Order Items by Store -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Order Items</h2>
+                    
+                    <div class="space-y-6">
+                        {% for store_group in items_by_store %}
+                            <div class="border-b pb-6 last:border-0 last:pb-0">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold text-gray-900">{{ store_group.store.name }}</h3>
+                                    <span class="text-sm text-gray-600">{{ store_group.items|length }} items</span>
+                                </div>
+                                
+                                <div class="space-y-3">
+                                    {% for item in store_group.items %}
+                                        <div class="flex items-start space-x-4">
+                                            <div class="w-16 h-16 bg-gray-200 rounded flex-shrink-0">
+                                                {% if item.get_image %}
+                                                    <img src="{{ item.get_image }}" alt="{{ item.product.name }}" class="w-full h-full object-cover rounded" loading="lazy">
+                                                {% else %}
+                                                    <div class="w-full h-full flex items-center justify-center">
+                                                        <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                                        </svg>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <div class="flex-1">
+                                                <p class="font-medium text-gray-900">{{ item.get_product_name }}</p>
+                                                <p class="text-sm text-gray-600">Qty: {{ item.quantity }}</p>
+                                            </div>
+                                            
+                                            <div class="text-right">
+                                                <p class="font-semibold text-gray-900">KES {{ item.get_total_price }}</p>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                
+                                <div class="flex justify-between items-center pt-4 mt-4 border-t">
+                                    <span class="text-gray-600">Store Subtotal</span>
+                                    <span class="font-semibold text-gray-900">KES {{ store_group.subtotal }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Customer Notes -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Order Notes</h2>
+                    <p class="text-sm text-gray-600">{{ customer_notes|default:'No notes provided.' }}</p>
+                    <a href="{% url 'orders:checkout_shipping' %}" class="inline-block mt-2 text-sm text-primary hover:text-primary-dark">Edit notes</a>
+                </div>
+            </div>
+            
+            <!-- Order Summary & Payment -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow p-6 sticky top-24">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
+                    
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Subtotal ({{ total_items }} items)</span>
+                            <span class="text-gray-900">KES {{ subtotal }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Shipping</span>
+                            <span class="text-gray-900">KES {{ shipping_total }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Tax</span>
+                            <span class="text-gray-900">KES {{ tax_total }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t pt-4 mb-6">
+                        <div class="flex justify-between">
+                            <span class="text-lg font-semibold text-gray-900">Total</span>
+                            <span class="text-lg font-bold text-gray-900">KES {{ total }}</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Create Order Form with Payment Method -->
+                    <form action="#" method="POST"
+                          x-data="{ ...$fetchWithTimeout(10000), orderCreated: false, paymentMethod: 'mock' }"
+                          @submit.prevent="async (e) => {
+                              const submitBtn = e.target.querySelector('button[type=submit]');
+                              submitBtn.disabled = true;
+                              
+                              try {
+                                  const formData = new FormData(e.target);
+                                  const response = await fetch('{% url 'orders:checkout_create_api' %}', {
+                                      method: 'POST',
+                                      body: formData,
+                                      headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+                                  });
+                                  
+                                  const result = await response.json().catch(() => ({}));
+                                  if (response.ok && result.order_number) {
+                                      orderCreated = true;
+                                      if (result.whatsapp_url) {
+                                          window.open(result.whatsapp_url, '_blank');
+                                          window.location.href = result.confirmation_url || '{% url 'orders:checkout_payment' %}';
+                                      } else {
+                                          window.location.href = '{% url 'orders:checkout_payment' %}';
+                                      }
+                                  } else {
+                                      error = result.error || Object.values(result).flat().join(' ') || 'Failed to create order';
+                                      submitBtn.disabled = false;
+                                  }
+                              } catch (err) {
+                                  error = err.message;
+                                  submitBtn.disabled = false;
+                              }
+                          }">
+                        {% csrf_token %}
+                        <input type="hidden" name="shipping_address_id" value="{{ shipping_address.id }}">
+                        <input type="hidden" name="customer_notes" value="{{ customer_notes|escape }}">
+                        
+                        <input type="hidden" name="purchase_type" value="wholesale">
+                        
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+                            <div class="space-y-2">
+                                {% for value, label in payment_methods %}
+                                    <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:border-primary transition">
+                                        <input type="radio" name="payment_method" value="{{ value }}" 
+                                               {% if value == 'mock' %}checked{% endif %}
+                                               x-model="paymentMethod"
+                                               class="mr-3">
+                                        <span class="text-sm text-gray-900">{{ label }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        
+                        <button type="submit" 
+                                :disabled="loading || orderCreated"
+                                class="w-full bg-primary text-white py-3 px-6 rounded-lg font-medium hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span x-show="!loading && !orderCreated">Place Order</span>
+                            <span x-show="loading">Creating Order...</span>
+                            <span x-show="orderCreated">Order Created!</span>
+                        </button>
+                        
+                        <!-- Error State -->
+                        <div x-show="error" class="mt-4 text-sm text-red-600" x-text="error"></div>
+                    </form>
+                    
+                    <a href="{% url 'orders:checkout_shipping' %}" 
+                       class="block w-full mt-3 text-center text-primary hover:text-primary-dark font-medium">
+                        ← Back to Shipping
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

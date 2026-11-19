@@ -1,0 +1,16 @@
+{% for category in categories %}
+    <a href='{% url 'catalog:category' category.slug %}'
+       class='category-card group relative flex-shrink-0 w-36 md:w-44 aspect-[3/4] rounded-xl shadow-md border border-slate-100 overflow-hidden snap-start'>
+        {% if category.image %}
+            <img src='{{ category.image }}' alt='{{ category.name }}' class='category-card-image absolute inset-0 w-full h-full object-cover' loading='lazy' decoding='async'>
+        {% else %}
+            <div class='category-card-image absolute inset-0 w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20 text-primary'>
+                <span class='text-4xl md:text-5xl font-bold'>{{ category.name|first|upper }}</span>
+            </div>
+        {% endif %}
+        <div class='absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent pointer-events-none'></div>
+        <div class='absolute bottom-0 left-0 right-0 p-4'>
+            <h3 class='text-sm md:text-base font-bold text-white text-center line-clamp-2' style='text-shadow: 0 1px 4px rgba(0,0,0,0.8)'>{{ category.name|title }}</h3>
+        </div>
+    </a>
+{% endfor %}

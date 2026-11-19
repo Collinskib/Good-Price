@@ -1,0 +1,565 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load whatsapp_tags %}
+
+{% block title %}Checkout - Shipping Information - Good Price{% endblock %}
+
+{% block content %}
+<script src="{% static 'js/kenyan_locations.js' %}"></script>
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Checkout Progress -->
+        <div class="flex flex-wrap items-center justify-center mb-8 gap-2 md:gap-0">
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-medium">1</div>
+                <span class="ml-2 text-sm font-medium text-primary">Shipping</span>
+            </div>
+            <div class="hidden md:block w-16 h-1 bg-gray-300 mx-2"></div>
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-medium">2</div>
+                <span class="ml-2 text-sm font-medium text-gray-600">Review</span>
+            </div>
+            <div class="hidden md:block w-16 h-1 bg-gray-300 mx-2"></div>
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-medium">3</div>
+                <span class="ml-2 text-sm font-medium text-gray-600">Payment</span>
+            </div>
+        </div>
+        
+        <h1 class="text-3xl font-bold text-gray-900 mb-8">Checkout</h1>
+        
+        {% if out_of_stock_items %}
+            <!-- Out of Stock Warning -->
+            <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+                <h3 class="text-lg font-semibold text-red-800 mb-2">Some items are out of stock</h3>
+                <ul class="space-y-2">
+                    {% for item_info in out_of_stock_items %}
+                        <li class="text-sm text-red-700">
+                            {{ item_info.item.get_product_name }} - Only {{ item_info.available }} available (you have {{ item_info.item.quantity }})
+                        </li>
+                    {% endfor %}
+                </ul>
+                <a href="{% url 'orders:cart' %}" class="inline-block mt-4 text-red-700 hover:text-red-800 font-medium">
+                    Return to Cart to Adjust
+                </a>
+            </div>
+        {% endif %}
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8"
+             x-data="{
+                 ...$fetchWithTimeout(8000),
+                 errors: {},
+                 locations: KENYAN_LOCATIONS,
+                 purchaseType: 'wholesale',
+                 wholesaleTotal: '{{ wholesale_total }}',
+                 selectedCounty: '{{ prefilled.address_line_1|default:''|escapejs }}',
+                 selectedSubcounty: '{{ prefilled.address_line_2|default:''|escapejs }}',
+                 selectedTown: '{{ prefilled.city|default:''|escapejs }}',
+                 mpesaPhone: '{{ prefilled.phone|default:''|escapejs }}',
+                 mpesaError: '',
+                 payLoading: false,
+                 bankLoading: false,
+                 stkInitiated: false,
+                 polling: false,
+                 paymentCompleted: false,
+                 paymentFailed: false,
+                 message: '',
+                 pollTimer: null,
+                 get townOptions() {
+                     if (!this.selectedCounty || !this.selectedSubcounty) return [];
+                     const byCounty = this.locations.townsBySubcounty[this.selectedCounty];
+                     return byCounty ? (byCounty[this.selectedSubcounty] || []) : [];
+                 },
+                 normalizePhone(phone) {
+                     const digits = String(phone).replace(/\D/g, '');
+                     if (digits.length === 10 && digits.startsWith('0') && (digits[1] === '7' || digits[1] === '1')) {
+                         return '254' + digits.slice(1);
+                     }
+                     if (digits.length === 12 && digits.startsWith('254') && (digits[3] === '7' || digits[3] === '1')) {
+                         return digits;
+                     }
+                     if (digits.length === 9 && (digits[0] === '7' || digits[0] === '1')) {
+                         return '254' + digits;
+                     }
+                     return null;
+                 },
+                 async payWithMpesa() {
+                     this.mpesaError = '';
+                     this.error = '';
+                     this.message = '';
+                     const normalized = this.normalizePhone(this.mpesaPhone);
+                     if (!normalized) {
+                         this.mpesaError = 'Enter a valid M-Pesa number (e.g. 254712345678 or 0712345678).';
+                         return;
+                     }
+                     this.payLoading = true;
+                     try {
+                         const form = this.$refs.shippingForm;
+                         const formData = new FormData(form);
+                         const shippingResponse = await fetch('{% url 'orders:checkout_shipping_api' %}', {
+                             method: 'POST',
+                             body: formData,
+                             headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+                         });
+                         const shippingResult = await shippingResponse.json().catch(() => ({}));
+                         if (!shippingResponse.ok) {
+                             this.error = shippingResult.error || (typeof shippingResult === 'object' && Object.values(shippingResult).flat().join(' ')) || 'Failed to save shipping address.';
+                             this.payLoading = false;
+                             return;
+                         }
+                         const addressId = shippingResult.address_id;
+
+                         const createResponse = await fetch('{% url 'orders:checkout_create_api' %}', {
+                             method: 'POST',
+                             headers: {
+                                 'Content-Type': 'application/json',
+                                 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                             },
+                             body: JSON.stringify({
+                                 shipping_address_id: addressId,
+                                 payment_method: 'mpesa',
+                                 purchase_type: this.purchaseType,
+                                 customer_notes: formData.get('customer_notes') || ''
+                             })
+                         });
+                         const createResult = await createResponse.json().catch(() => ({}));
+                         if (!createResponse.ok) {
+                             this.error = createResult.error || 'Failed to create order.';
+                             this.payLoading = false;
+                             return;
+                         }
+                         const orderNumber = createResult.order_number;
+
+                         const payResponse = await fetch('/orders/api/orders/' + orderNumber + '/pay-mpesa/', {
+                             method: 'POST',
+                             headers: {
+                                 'Content-Type': 'application/json',
+                                 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                             },
+                             body: JSON.stringify({ phone_number: normalized })
+                         });
+                         const payResult = await payResponse.json().catch(() => ({}));
+                         if (!payResponse.ok) {
+                             this.error = payResult.error || 'M-Pesa request failed. Please try again.';
+                             this.payLoading = false;
+                             return;
+                         }
+                         this.stkInitiated = true;
+                         this.payLoading = false;
+                         this.message = 'Check your phone and enter your M-Pesa PIN to complete payment.';
+                         this.startPolling(orderNumber);
+                     } catch (err) {
+                         this.error = err.message || 'Network error. Please try again.';
+                         this.payLoading = false;
+                     }
+                 },
+                 startPolling(orderNumber) {
+                     this.polling = true;
+                     let attempts = 0;
+                     const maxAttempts = 20;
+                     const poll = async () => {
+                         if (!this.polling) return;
+                         attempts++;
+                         await this.pollOrder(orderNumber);
+                         if (this.paymentCompleted || this.paymentFailed) {
+                             this.polling = false;
+                             return;
+                         }
+                         if (attempts >= maxAttempts) {
+                             this.polling = false;
+                             this.error = 'We did not receive a payment confirmation in time. Please check your M-Pesa messages or try again.';
+                             return;
+                         }
+                         this.pollTimer = setTimeout(poll, 3000);
+                     };
+                     poll();
+                 },
+                 stopPolling() {
+                     this.polling = false;
+                     if (this.pollTimer) {
+                         clearTimeout(this.pollTimer);
+                         this.pollTimer = null;
+                     }
+                 },
+                 async pollOrder(orderNumber) {
+                     try {
+                         const response = await fetch('/orders/api/' + orderNumber + '/', {
+                             headers: { 'Accept': 'application/json' }
+                         });
+                         const data = await response.json().catch(() => ({}));
+                         if (data.payment_status === 'paid') {
+                             this.paymentCompleted = true;
+                             this.message = 'Payment received. Redirecting...';
+                             this.stopPolling();
+                             setTimeout(() => {
+                                 window.location.href = '/orders/confirmation/' + orderNumber + '/';
+                             }, 1000);
+                         } else if (data.payment_status === 'failed') {
+                             this.paymentFailed = true;
+                             this.error = 'Payment was not completed. Please try again.';
+                             this.stopPolling();
+                         }
+                     } catch (err) {
+                         // ignore polling errors
+                     }
+                 },
+                 async payWithBank() {
+                     this.error = '';
+                     this.bankLoading = true;
+                     try {
+                         const form = this.$refs.shippingForm;
+                         const formData = new FormData(form);
+                         const shippingResponse = await fetch('{% url 'orders:checkout_shipping_api' %}', {
+                             method: 'POST',
+                             body: formData,
+                             headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+                         });
+                         const shippingResult = await shippingResponse.json().catch(() => ({}));
+                         if (!shippingResponse.ok) {
+                             this.error = shippingResult.error || (typeof shippingResult === 'object' && Object.values(shippingResult).flat().join(' ')) || 'Failed to save shipping address.';
+                             this.bankLoading = false;
+                             return;
+                         }
+                         const addressId = shippingResult.address_id;
+
+                         const createResponse = await fetch('{% url 'orders:checkout_create_api' %}', {
+                             method: 'POST',
+                             headers: {
+                                 'Content-Type': 'application/json',
+                                 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                             },
+                             body: JSON.stringify({
+                                 shipping_address_id: addressId,
+                                 payment_method: 'bank',
+                                 purchase_type: this.purchaseType,
+                                 customer_notes: formData.get('customer_notes') || ''
+                             })
+                         });
+                         const createResult = await createResponse.json().catch(() => ({}));
+                         if (!createResponse.ok) {
+                             this.error = createResult.error || 'Failed to create order.';
+                             this.bankLoading = false;
+                             return;
+                         }
+                         if (createResult.whatsapp_url) {
+                             window.open(createResult.whatsapp_url, '_blank');
+                         }
+                         window.location.href = createResult.confirmation_url || '{% url 'orders:confirmation' 0 %}';
+                     } catch (err) {
+                         this.error = err.message || 'Network error. Please try again.';
+                     } finally {
+                         this.bankLoading = false;
+                     }
+                 }
+             }"
+             @beforeunload.window="stopPolling()">
+            <!-- Shipping Form -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Shipping Information</h2>
+                    
+                    <form action="#" method="POST"
+                          x-ref="shippingForm"
+                          @submit.prevent="async (e) => {
+                              this.loading = true;
+                              this.error = '';
+                              this.errors = {};
+                              try {
+                                  const form = e.target;
+                                  const formData = new FormData(form);
+                                  const response = await fetch('{% url 'orders:checkout_shipping_api' %}', {
+                                      method: 'POST',
+                                      body: formData,
+                                      headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+                                  });
+                                  if (response.ok) {
+                                      window.location.href = '{% url 'orders:checkout_review' %}';
+                                  } else {
+                                      const result = await response.json().catch(() => ({}));
+                                      if (typeof result === 'object' && result.error && Object.keys(result).length === 1) {
+                                          this.error = result.error;
+                                      } else if (typeof result === 'object') {
+                                          this.errors = result;
+                                          const nonField = result.non_field_errors || result.error;
+                                          const messages = Object.entries(result)
+                                              .filter(([k]) => k !== 'non_field_errors' && k !== 'error')
+                                              .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${Array.isArray(v) ? v.join(' ') : v}`);
+                                          this.error = nonField || (messages.length ? messages.join('; ') : 'Failed to save address');
+                                      } else {
+                                          this.error = 'Failed to save address';
+                                      }
+                                  }
+                              } catch (err) {
+                                  this.error = err.message;
+                              } finally {
+                                  this.loading = false;
+                              }
+                          }">
+                        {% csrf_token %}
+                        
+                        <!-- Existing Addresses -->
+                        {% if addresses %}
+                            <div class="mb-6">
+                                <h3 class="text-sm font-medium text-gray-700 mb-3">Select an existing address</h3>
+                                <div class="space-y-3">
+                                    {% for address in addresses %}
+                                        <label class="block p-4 border rounded-lg cursor-pointer hover:border-primary transition">
+                                            <div class="flex items-start">
+                                                <input type="radio" name="address_id" value="{{ address.id }}" 
+                                                       {% if address.is_default %}checked{% endif %}
+                                                       class="mt-1 mr-3">
+                                                <div>
+                                                    <p class="font-medium text-gray-900">{{ address.get_full_name }}</p>
+                                                    <p class="text-sm text-gray-600">{{ address.get_full_address }}</p>
+                                                    {% if address.is_default %}
+                                                        <span class="inline-block mt-1 text-xs bg-primary text-white px-2 py-0.5 rounded">Default</span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                        
+                        <!-- New Address Fields -->
+                        <div class="border-t pt-6">
+                            {% if addresses %}
+                                <h3 class="text-sm font-medium text-gray-700 mb-4">Or enter a new address</h3>
+                            {% else %}
+                                <h3 class="text-sm font-medium text-gray-700 mb-4">Enter a new address</h3>
+                            {% endif %}
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                                    <input type="text" name="first_name" value="{{ prefilled.first_name|default:'' }}" required
+                                           :class="errors.first_name ? 'border-red-500' : 'border-gray-300'"
+                                           class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <p x-show="errors.first_name" x-text="Array.isArray(errors.first_name) ? errors.first_name.join(' ') : errors.first_name" class="mt-1 text-sm text-red-600"></p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+                                    <input type="text" name="last_name" value="{{ prefilled.last_name|default:'' }}" required
+                                           :class="errors.last_name ? 'border-red-500' : 'border-gray-300'"
+                                           class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <p x-show="errors.last_name" x-text="Array.isArray(errors.last_name) ? errors.last_name.join(' ') : errors.last_name" class="mt-1 text-sm text-red-600"></p>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                <input type="email" name="email" value="{{ prefilled.email|default:'' }}" required
+                                       :class="errors.email ? 'border-red-500' : 'border-gray-300'"
+                                       class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                                <p x-show="errors.email" x-text="Array.isArray(errors.email) ? errors.email.join(' ') : errors.email" class="mt-1 text-sm text-red-600"></p>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                                <input type="tel" name="phone" value="{{ prefilled.phone|default:'' }}" required
+                                       :class="errors.phone ? 'border-red-500' : 'border-gray-300'"
+                                       class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                                <p x-show="errors.phone" x-text="Array.isArray(errors.phone) ? errors.phone.join(' ') : errors.phone" class="mt-1 text-sm text-red-600"></p>
+                            </div>
+                            
+                            <input type="hidden" name="address_line_1" :value="selectedCounty">
+                            <input type="hidden" name="address_line_2" :value="selectedSubcounty">
+                            <input type="hidden" name="city" :value="selectedTown">
+                            <input type="hidden" name="country" value="Kenya">
+
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">County</label>
+                                <select name="county" x-model="selectedCounty" @change="selectedSubcounty = ''; selectedTown = '';"
+                                        :class="errors.address_line_1 ? 'border-red-500' : 'border-gray-300'"
+                                        class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+                                    <option value="">Select county</option>
+                                    <template x-for="c in locations.counties" :key="c">
+                                        <option :value="c" x-text="c" :selected="c === selectedCounty"></option>
+                                    </template>
+                                </select>
+                                <p x-show="errors.address_line_1" x-text="Array.isArray(errors.address_line_1) ? errors.address_line_1.join(' ') : errors.address_line_1" class="mt-1 text-sm text-red-600"></p>
+                            </div>
+
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Subcounty</label>
+                                <select name="subcounty" x-model="selectedSubcounty" @change="selectedTown = '';"
+                                        :disabled="!selectedCounty"
+                                        :class="errors.address_line_2 ? 'border-red-500' : 'border-gray-300'"
+                                        class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+                                    <option value="">Select subcounty</option>
+                                    <template x-for="s in (selectedCounty ? locations.subcounties[selectedCounty] : [])" :key="s">
+                                        <option :value="s" x-text="s" :selected="s === selectedSubcounty"></option>
+                                    </template>
+                                </select>
+                                <p x-show="errors.address_line_2" x-text="Array.isArray(errors.address_line_2) ? errors.address_line_2.join(' ') : errors.address_line_2" class="mt-1 text-sm text-red-600"></p>
+                            </div>
+
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Town / Area</label>
+                                <select name="town" x-model="selectedTown"
+                                        :disabled="!selectedSubcounty"
+                                        :class="errors.city ? 'border-red-500' : 'border-gray-300'"
+                                        class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+                                    <option value="">Select town</option>
+                                    <template x-for="t in townOptions" :key="t">
+                                        <option :value="t" x-text="t" :selected="t === selectedTown"></option>
+                                    </template>
+                                </select>
+                                <p x-show="errors.city" x-text="Array.isArray(errors.city) ? errors.city.join(' ') : errors.city" class="mt-1 text-sm text-red-600"></p>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <label class="flex items-center">
+                                    <input type="checkbox" name="set_default" class="mr-2">
+                                    <span class="text-sm text-gray-700">Set as default address</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Customer Notes -->
+                        <div class="mt-6 border-t pt-6">
+                            <h3 class="text-sm font-medium text-gray-700 mb-4">Order Notes (Optional)</h3>
+                            <textarea name="customer_notes" rows="3" 
+                                      placeholder="Any special instructions for your order..."
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+                        </div>
+                        
+                        <!-- Loading State -->
+                        <div x-show="loading" class="mt-4 text-center text-sm text-gray-600">
+                            <svg class="animate-spin h-5 w-5 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Saving address...
+                        </div>
+                        
+                        <!-- Error State -->
+                        <div x-show="error" class="mt-4 text-sm text-red-600" x-text="error"></div>
+                        
+                        <button type="submit" 
+                                :disabled="loading || payLoading"
+                                class="mt-6 w-full bg-primary text-white py-3 px-6 rounded-lg font-medium hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition">
+                            Save shipping address
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Order Summary -->
+            <div class="lg:col-span-1 space-y-6" style="display: flex; flex-direction: column;">
+                <div class="bg-white rounded-lg shadow p-4 md:p-6 lg:sticky lg:top-24">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
+                    
+                    <!-- Items by Store -->
+                    <div class="space-y-3 mb-4">
+                        {% for store_total in items_by_store_wholesale %}
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">{{ store_total.store.name }}</span>
+                                <span class="text-gray-900 font-medium">KES {{ store_total.total }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="border-t border-gray-200 pt-4 space-y-2 mb-4">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Subtotal ({{ total_items }} items)</span>
+                            <span class="text-gray-900" x-text="'KES ' + wholesaleTotal"></span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Shipping</span>
+                            <span class="text-gray-500">Calculated at checkout</span>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-gray-200 pt-4 mb-6">
+                        <div class="flex justify-between items-center">
+                            <span class="text-lg font-semibold text-gray-900">Total</span>
+                            <span class="text-xl font-bold text-primary" x-text="'KES ' + wholesaleTotal"></span>
+                        </div>
+                    </div>
+                    
+                    <a href="{% url 'orders:cart' %}" 
+                       class="block w-full text-center text-sm text-primary hover:text-primary-dark font-medium">
+                        ← Back to Cart
+                    </a>
+                </div>
+
+                <!-- M-Pesa Quick Pay -->
+                    <div class="bg-gradient-to-br from-green-600 to-green-700 rounded-lg shadow p-4 md:p-6 lg:sticky lg:top-[26rem] text-white" style="order: 2;">
+                        <div class="flex items-center mb-4">
+                            <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                            <div>
+                                <h3 class="text-lg font-semibold">Pay with M-Pesa</h3>
+                                <p class="text-sm text-green-100">Get an STK push on your phone</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-green-100 mb-1">M-Pesa Phone Number</label>
+                                <input type="tel" x-model="mpesaPhone" placeholder="2547XXXXXXXX"
+                                       :disabled="payLoading || polling || paymentCompleted"
+                                       class="w-full px-3 py-2 border-0 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white disabled:opacity-60">
+                                <p x-show="mpesaError" x-text="mpesaError" class="mt-1 text-sm text-yellow-200"></p>
+                            </div>
+
+                            <div x-show="message" x-text="message" class="text-sm bg-white/10 rounded p-2"></div>
+
+                            <button type="button" @click="payWithMpesa"
+                                    :disabled="payLoading || polling || paymentCompleted"
+                                    class="w-full bg-white text-green-700 py-3 px-6 rounded-lg font-semibold hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-60 disabled:cursor-not-allowed transition">
+                                <span x-show="!payLoading && !polling && !paymentCompleted" x-text="`Pay KES ${wholesaleTotal} with M-Pesa`"></span>
+                                <span x-show="payLoading" class="flex items-center justify-center">
+                                    <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-green-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    Processing...
+                                </span>
+                                <span x-show="!payLoading && polling && !paymentCompleted">Waiting for payment...</span>
+                                <span x-show="paymentCompleted">Payment Successful!</span>
+                            </button>
+
+                            <div x-show="error" x-text="error" class="text-sm text-yellow-200"></div>
+                        </div>
+                    </div>
+
+                    <!-- Bank Transfer Quick Pay -->
+                    <div class="bg-gradient-to-br from-primary to-secondary rounded-lg shadow p-4 md:p-6 lg:sticky lg:top-64 text-white" style="order: 1;">
+                        <div class="flex items-center mb-4">
+                            <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zM3 7h18M6 11h12"></path>
+                            </svg>
+                            <div>
+                                <h3 class="text-lg font-semibold">Pay with WhatsApp</h3>
+                                <p class="text-sm text-blue-100">Complete your order and get payment details on WhatsApp</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <p class="text-sm text-blue-100">
+                                We'll create your order and open WhatsApp so you can send the seller a bank-transfer request.
+                            </p>
+
+                            <button type="button" @click="payWithBank"
+                                    :disabled="bankLoading || payLoading || polling || paymentCompleted"
+                                    class="w-full bg-white text-primary py-3 px-6 rounded-lg font-semibold hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white disabled:opacity-60 disabled:cursor-not-allowed transition">
+                                <span x-show="!bankLoading" x-text="`Complete Order on WhatsApp`"></span>
+                                <span x-show="bankLoading" class="flex items-center justify-center">
+                                    <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    Processing...
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

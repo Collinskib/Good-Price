@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}Bulk Upload - {{ store.name }} - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Bulk Upload Products</h1>
+            <a href="{% url 'stores:products' %}" class="text-primary hover:text-primary-dark font-medium">
+                ← Back to Products
+            </a>
+        </div>
+        
+        <!-- Upload Form -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6"
+             x-data="{ 
+                 file: null,
+                 uploading: false,
+                 results: null,
+                 ...$fetchWithTimeout(8000),
+                 handleFileUpload(event) {
+                     this.file = event.target.files[0];
+                 },
+                 async uploadCSV() {
+                     if (!this.file) {
+                         this.error = 'Please select a CSV file';
+                         return;
+                     }
+                     
+                     this.uploading = true;
+                     const formData = new FormData();
+                     formData.append('csv_file', this.file);
+                     
+                     try {
+                         const response = await fetch('/api/catalog/admin/products/bulk-upload/', {
+                             method: 'POST',
+                             body: formData,
+                             headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+                         });
+                         
+                         if (response.ok) {
+                             const data = await response.json();
+                             this.results = data;
+                             this.file = null;
+                             document.getElementById('csvFile').value = '';
+                         } else {
+                             const data = await response.json();
+                             this.error = data.error || 'Failed to upload CSV';
+                         }
+                     } catch (err) {
+                         this.error = err.message;
+                     } finally {
+                         this.uploading = false;
+                     }
+                 }
+             }">
+            
+            <form @submit.prevent="uploadCSV()">
+                {% csrf_token %}
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select CSV File</label>
+                    <input type="file" id="csvFile" @change="handleFileUpload" accept=".csv" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    <p class="text-xs text-gray-500 mt-1">CSV columns: name, slug, base_price, retail_price, wholesale_price, stock_quantity, minimum_order_quantity, wholesale_minimum_quantity, always_in_stock, image_urls</p>
+                </div>
+                
+                <div class="mb-6">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">CSV Format Example</h3>
+                    <div class="bg-gray-50 rounded-lg p-4 overflow-x-auto">
+                        <pre class="text-xs text-gray-600">name,slug,base_price,retail_price,wholesale_price,stock_quantity,minimum_order_quantity,wholesale_minimum_quantity,always_in_stock,image_urls
+"Product 1","product-1",100.00,100.00,80.00,10,1,5,false,"https://example.com/image1.jpg"
+"Product 2","product-2",200.00,200.00,150.00,5,1,10,true,"https://example.com/image2.jpg"</pre>
+                    </div>
+                </div>
+                
+                <button type="submit" 
+                        :disabled="uploading || !file"
+                        class="bg-primary text-white py-2 px-6 rounded-lg font-medium hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span x-show="!uploading">Upload CSV</span>
+                    <span x-show="uploading">Uploading...</span>
+                </button>
+                
+                <!-- Error State -->
+                <div x-show="error" class="mt-4 text-sm text-red-600" x-text="error"></div>
+            </form>
+        </div>
+        
+        <!-- Results Report -->
+        <div x-show="results" class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Upload Results</h2>
+            
+            <!-- Summary -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="bg-green-50 rounded-lg p-4">
+                    <p class="text-sm text-green-600 font-medium">Successful</p>
+                    <p class="text-2xl font-bold text-green-900" x-text="results.success_count"></p>
+                </div>
+                
+                <div class="bg-red-50 rounded-lg p-4">
+                    <p class="text-sm text-red-600 font-medium">Failed</p>
+                    <p class="text-2xl font-bold text-red-900" x-text="results.failed_count"></p>
+                </div>
+                
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <p class="text-sm text-blue-600 font-medium">Total</p>
+                    <p class="text-2xl font-bold text-blue-900" x-text="results.total_count"></p>
+                </div>
+            </div>
+            
+            <!-- Detailed Results -->
+            <div class="space-y-4">
+                <h3 class="text-lg font-semibold text-gray-900">Details</h3>
+                
+                <!-- Successful Rows -->
+                <div x-show="results.successful_rows && results.successful_rows.length > 0">
+                    <h4 class="text-sm font-medium text-green-700 mb-2">Successful Rows</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b">
+                                    <th class="text-left py-2 px-3 font-medium text-gray-500">Row</th>
+                                    <th class="text-left py-2 px-3 font-medium text-gray-500">Product Name</th>
+                                    <th class="text-left py-2 px-3 font-medium text-gray-500">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="row in results.successful_rows" :key="row.row_number">
+                                    <tr class="border-b">
+                                        <td class="py-2 px-3 text-gray-900" x-text="row.row_number"></td>
+                                        <td class="py-2 px-3 text-gray-900" x-text="row.name"></td>
+                                        <td class="py-2 px-3">
+                                            <span class="text-green-600">✓ Created</span>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Failed Rows -->
+                <div x-show="results.failed_rows && results.failed_rows.length > 0">
+                    <h4 class="text-sm font-medium text-red-700 mb-2">Failed Rows</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b">
+                                    <th class="text-left py-2 px-3 font-medium text-gray-500">Row</th>
+                                    <th class="text-left py-2 px-3 font-medium text-gray-500">Product Name</th>
+                                    <th class="text-left py-2 px-3 font-medium text-gray-500">Error</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="row in results.failed_rows" :key="row.row_number">
+                                    <tr class="border-b">
+                                        <td class="py-2 px-3 text-gray-900" x-text="row.row_number"></td>
+                                        <td class="py-2 px-3 text-gray-900" x-text="row.name"></td>
+                                        <td class="py-2 px-3 text-red-600" x-text="row.error"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="mt-6 flex space-x-4">
+                <a href="{% url 'stores:products' %}" class="bg-primary text-white py-2 px-4 rounded-lg font-medium hover:bg-primary-dark">
+                    View Products
+                </a>
+                <button @click="results = null" class="bg-gray-200 text-gray-700 py-2 px-4 rounded-lg font-medium hover:bg-gray-300">
+                    Upload Another
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

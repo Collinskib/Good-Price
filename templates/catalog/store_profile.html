@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% load seo_extras %}
+
+{% block title %}{{ store.name }} — Good Price{% endblock %}
+{% block meta_description %}{% with description=store.description|default:"Shop trusted products at great prices"|striptags %}{{ store.name }} on Good Price: {{ description|truncatewords:30 }}. Browse {{ product_count }} products and wholesale deals from this trusted store.{% endwith %}{% endblock %}
+{% block meta_keywords %}{{ store.name }}, {{ store.store_type|lower }} store, wholesale, Kenya, Good Price{% endblock %}
+{% block og_title %}{{ store.name }} — Good Price{% endblock %}
+{% block og_description %}{% with description=store.description|default:"Shop trusted products at great prices"|striptags %}{{ description|truncatewords:30 }}{% endwith %}{% endblock %}
+{% block og_image %}{% with img=store.logo|default:store.banner_image|absolute_uri:request %}{% if img %}{{ img }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price{% endif %}{% endwith %}{% endblock %}
+{% block twitter_image %}{% with img=store.logo|default:store.banner_image|absolute_uri:request %}{% if img %}{{ img }}{% else %}https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price{% endif %}{% endwith %}{% endblock %}
+{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{% url 'catalog:store_profile' store.slug %}{% endblock %}
+
+{% block extra_head %}
+{% url 'home' as home_url %}
+{% url 'catalog:store_profile' store.slug as store_url %}
+{% with store_description=store.description|default:"Shop trusted products at great prices"|striptags %}
+{% with store_image=store.logo|default:store.banner_image|absolute_uri:request %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": {{ store.name|json }},
+  "url": {{ store_url|absolute_uri:request|json }},
+  "description": {{ store_description|json }},
+  "image": {{ store_image|default:"https://placehold.co/1200x630/2563eb/ffffff?text=Good+Price"|json }},
+  "areaServed": "Kenya"{% if avg_rating and review_count %},
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": {{ avg_rating|stringformat:".1f"|json }},
+    "reviewCount": {{ review_count|json }}
+  }{% endif %}
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": {{ home_url|absolute_uri:request|json }}
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ store.name|json }},
+      "item": {{ store_url|absolute_uri:request|json }}
+    }
+  ]
+}
+</script>
+{% endwith %}{% endwith %}
+{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)]">
+    <!-- Store Banner -->
+    <div class="relative">
+        {% if store.banner_image %}
+            <img src="{{ store.banner_image }}" alt="{{ store.name }}" class="w-full h-48 object-cover" decoding="async">
+        {% else %}
+            <div class="w-full h-48 bg-gradient-to-r from-primary to-secondary"></div>
+        {% endif %}
+        
+        <!-- Store Info Overlay -->
+        <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-6">
+            <div class="container mx-auto flex items-end">
+                <div class="flex items-center">
+                    {% if store.logo %}
+                        <img src="{{ store.logo }}" alt="{{ store.name }}" class="w-20 h-20 rounded-full object-cover border-4 border-white" loading="lazy" decoding="async">
+                    {% else %}
+                        <div class="w-20 h-20 rounded-full bg-white flex items-center justify-center border-4 border-white">
+                            <span class="text-2xl font-bold text-gray-700">{{ store.name|first|upper }}</span>
+                        </div>
+                    {% endif %}
+                    <div class="ml-4 text-white" style="text-shadow: 0 1px 4px rgba(0,0,0,0.8)">
+                        <h1 class="text-3xl font-bold">{{ store.name }}</h1>
+                        <div class="flex items-center mt-1">
+                            {% include 'partials/star_rating.html' with rating=avg_rating %}
+                            <span class="ml-2 text-sm">({{ product_count }} products)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Store Details -->
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Store Info Sidebar -->
+            <aside class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-lg font-semibold mb-4">About This Store</h2>
+                    <p class="text-gray-600 mb-4">{{ store.description|default:"No description available." }}</p>
+                    
+                    <div class="space-y-3 text-sm">
+                        <div class="flex items-center">
+                            <svg class="w-5 h-5 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span class="text-gray-600">{{ store.contact_email }}</span>
+                        </div>
+                        {% if store.contact_phone %}
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                                </svg>
+                                <span class="text-gray-600">{{ store.contact_phone }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="flex items-center">
+                            <svg class="w-5 h-5 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span class="text-gray-600">Joined {{ store.created_at|date:"F Y" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            
+            <!-- Products Grid -->
+            <main class="lg:col-span-2">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Products ({{ product_count }})</h2>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for product in products %}
+                        {% include 'partials/product_card.html' %}
+                    {% empty %}
+                        <div class="col-span-full text-center py-12">
+                            <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                            <h3 class="text-lg font-medium text-gray-900">No products yet</h3>
+                            <p class="text-gray-600 mt-1">This store hasn't added any products yet.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {% include 'partials/pagination.html' %}
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}

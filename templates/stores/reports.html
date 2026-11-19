@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block title %}Store Reports — {{ store.name }}{% endblock %}
+
+{% block content %}
+<main class="bg-gray-50 min-h-screen py-8">
+  <div class="container mx-auto px-4">
+    <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-900">Store Performance Reports</h1>
+        <p class="text-gray-600 mt-1">{{ store.name }}</p>
+      </div>
+      <div class="text-sm text-gray-500">
+        Report generated on {% now "F d, Y" %}
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div class="bg-white rounded-2xl shadow-sm p-6 border-l-4 border-primary">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Revenue</p>
+        <p class="text-2xl font-bold text-gray-900 mt-2">KES {{ total_revenue|floatformat:2 }}</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-6 border-l-4 border-secondary">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Units Sold</p>
+        <p class="text-2xl font-bold text-gray-900 mt-2">{{ total_units_sold }}</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-6 border-l-4 border-accent">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stock Worth</p>
+        <p class="text-2xl font-bold text-gray-900 mt-2">KES {{ total_stock_worth|floatformat:2 }}</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-6 border-l-4 border-green-500">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Profit</p>
+        <p class="text-2xl font-bold text-gray-900 mt-2">KES {{ total_profit|floatformat:2 }}</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
+        <p class="text-xs text-gray-500 uppercase tracking-wide">Total Products</p>
+        <p class="text-2xl font-bold text-primary mt-2">{{ total_products }}</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
+        <p class="text-xs text-gray-500 uppercase tracking-wide">Current Stock Units</p>
+        <p class="text-2xl font-bold text-primary mt-2">{{ total_stock }}</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
+        <p class="text-xs text-gray-500 uppercase tracking-wide">Profit Margin</p>
+        <p class="text-2xl font-bold text-primary mt-2">{{ profit_margin|floatformat:1 }}%</p>
+      </div>
+    </div>
+
+    <!-- Top / Least performing -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+      <!-- Top Performing Products -->
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <div class="bg-primary text-white px-6 py-4">
+          <h2 class="text-lg font-semibold flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+            Top Performing Products
+          </h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr>
+                <th class="px-6 py-3 font-semibold">Product</th>
+                <th class="px-6 py-3 font-semibold text-right">Sold</th>
+                <th class="px-6 py-3 font-semibold text-right">Revenue</th>
+                <th class="px-6 py-3 font-semibold text-right">Profit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in top_products %}
+              <tr class="border-b last:border-0">
+                <td class="px-6 py-3 font-medium text-gray-900">{{ p.name }}</td>
+                <td class="px-6 py-3 text-right">{{ p.total_sold }}</td>
+                <td class="px-6 py-3 text-right">KES {{ p.total_revenue|floatformat:2 }}</td>
+                <td class="px-6 py-3 text-right">KES {{ p.profit|floatformat:2 }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="px-6 py-6 text-center text-gray-500">No sales data yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Least Performing Products -->
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <div class="bg-red-600 text-white px-6 py-4">
+          <h2 class="text-lg font-semibold flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+            Least Performing Products
+          </h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr>
+                <th class="px-6 py-3 font-semibold">Product</th>
+                <th class="px-6 py-3 font-semibold text-right">Sold</th>
+                <th class="px-6 py-3 font-semibold text-right">Revenue</th>
+                <th class="px-6 py-3 font-semibold text-right">Stock</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in least_products %}
+              <tr class="border-b last:border-0">
+                <td class="px-6 py-3 font-medium text-gray-900">{{ p.name }}</td>
+                <td class="px-6 py-3 text-right">{{ p.total_sold }}</td>
+                <td class="px-6 py-3 text-right">KES {{ p.total_revenue|floatformat:2 }}</td>
+                <td class="px-6 py-3 text-right">{{ p.stock_quantity }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="px-6 py-6 text-center text-gray-500">No products to rank.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inventory snapshot -->
+    <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-8">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-gray-900">Inventory & Sales Snapshot</h2>
+        <span class="text-xs text-gray-500">Worth is computed from buying/cost price when available</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 text-gray-600">
+            <tr>
+              <th class="px-6 py-3 font-semibold">Product</th>
+              <th class="px-6 py-3 font-semibold text-right">Stock</th>
+              <th class="px-6 py-3 font-semibold text-right">Unit Cost</th>
+              <th class="px-6 py-3 font-semibold text-right">Stock Worth</th>
+              <th class="px-6 py-3 font-semibold text-right">Sold</th>
+              <th class="px-6 py-3 font-semibold text-right">Revenue</th>
+              <th class="px-6 py-3 font-semibold text-right">Profit</th>
+              <th class="px-6 py-3 font-semibold text-right">Margin</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+            <tr class="border-b last:border-0">
+              <td class="px-6 py-3 font-medium text-gray-900">{{ p.name }}</td>
+              <td class="px-6 py-3 text-right">{{ p.stock_quantity }}</td>
+              <td class="px-6 py-3 text-right">KES {{ p.buying_price|default_if_none:"0.00"|floatformat:2 }}</td>
+              <td class="px-6 py-3 text-right">KES {{ p.stock_worth|floatformat:2 }}</td>
+              <td class="px-6 py-3 text-right">{{ p.total_sold }}</td>
+              <td class="px-6 py-3 text-right">KES {{ p.total_revenue|floatformat:2 }}</td>
+              <td class="px-6 py-3 text-right">KES {{ p.profit|floatformat:2 }}</td>
+              <td class="px-6 py-3 text-right">{{ p.margin|floatformat:1 }}%</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="8" class="px-6 py-6 text-center text-gray-500">No active products found for this store.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Zero sales -->
+    {% if zero_sales_products %}
+    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100">
+        <h2 class="text-lg font-semibold text-gray-900">Products with No Sales Yet</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 text-gray-600">
+            <tr>
+              <th class="px-6 py-3 font-semibold">Product</th>
+              <th class="px-6 py-3 font-semibold text-right">Current Stock</th>
+              <th class="px-6 py-3 font-semibold text-right">Stock Worth</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in zero_sales_products %}
+            <tr class="border-b last:border-0">
+              <td class="px-6 py-3 font-medium text-gray-900">{{ p.name }}</td>
+              <td class="px-6 py-3 text-right">{{ p.stock_quantity }}</td>
+              <td class="px-6 py-3 text-right">KES {{ p.stock_worth|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

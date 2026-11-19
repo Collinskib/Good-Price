@@ -1,0 +1,473 @@
+{% extends 'base.html' %}
+{% load whatsapp_tags %}
+
+{% block title %}Checkout - Payment - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50"
+     x-data="{}"
+     x-init="$store.paymentMethod = '{{ order.payment_method|default:'mock' }}'">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Checkout Progress -->
+        <div class="flex items-center justify-center mb-8">
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-medium">✓</div>
+                <span class="ml-2 text-sm font-medium text-green-600">Shipping</span>
+            </div>
+            <div class="w-16 h-1 bg-green-500 mx-2"></div>
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-medium">✓</div>
+                <span class="ml-2 text-sm font-medium text-green-600">Review</span>
+            </div>
+            <div class="w-16 h-1 bg-green-500 mx-2"></div>
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-medium">3</div>
+                <span class="ml-2 text-sm font-medium text-primary">Payment</span>
+            </div>
+        </div>
+        
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">Select Payment Method</h1>
+        <div class="mb-8 p-4 bg-white rounded-lg shadow">
+            <p class="text-lg text-gray-700">
+                Order Total: <span class="font-bold text-primary">KES {{ order.total }}</span>
+                <span class="text-sm text-gray-500 ml-2">({{ order.items.count }} item{{ order.items.count|pluralize }})</span>
+            </p>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Payment Methods -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-6">Choose Payment Method</h2>
+                    
+                    <div class="space-y-4">
+                        <!-- Mock Payment Option -->
+                        <label class="block p-4 border-2 rounded-lg cursor-pointer hover:border-primary transition"
+                               :class="$store.paymentMethod === 'mock' ? 'border-primary bg-blue-50' : 'border-gray-200'">
+                            <div class="flex items-center">
+                                <input type="radio" name="payment_method" value="mock" 
+                                       x-model="$store.paymentMethod"
+                                       class="mr-4">
+                                <div class="flex-1">
+                                    <div class="flex items-center">
+                                        <svg class="w-8 h-8 text-green-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        <div>
+                                            <p class="font-medium text-gray-900">Mock Payment</p>
+                                            <p class="text-sm text-gray-500">For testing purposes only</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                        
+                        <!-- Cash on Delivery Option -->
+                        <label class="block p-4 border-2 rounded-lg cursor-pointer hover:border-primary transition"
+                               :class="$store.paymentMethod === 'cod' ? 'border-primary bg-blue-50' : 'border-gray-200'">
+                            <div class="flex items-center">
+                                <input type="radio" name="payment_method" value="cod" 
+                                       x-model="$store.paymentMethod"
+                                       class="mr-4">
+                                <div class="flex-1">
+                                    <div class="flex items-center">
+                                        <svg class="w-8 h-8 text-primary mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 11-4 0V7a2 2 0 012-2zm0 4a2 2 0 114 0v-1a2 2 0 11-4 0v1zm0 4a2 2 0 114 0v-1a2 2 0 11-4 0v1zm-3 8a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                        </svg>
+                                        <div>
+                                            <p class="font-medium text-gray-900">Cash on Delivery</p>
+                                            <p class="text-sm text-gray-500">Pay when you receive your order</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                        
+                        <!-- M-Pesa Option -->
+                        <label class="block p-4 border-2 rounded-lg cursor-pointer hover:border-primary transition"
+                               :class="$store.paymentMethod === 'mpesa' ? 'border-primary bg-blue-50' : 'border-gray-200'">
+                            <div class="flex items-center">
+                                <input type="radio" name="payment_method" value="mpesa"
+                                       x-model="$store.paymentMethod"
+                                       class="mr-4">
+                                <div class="flex-1">
+                                    <div class="flex items-center">
+                                        <svg class="w-8 h-8 text-green-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                                        </svg>
+                                        <div>
+                                            <p class="font-medium text-gray-900">M-Pesa</p>
+                                            <p class="text-sm text-gray-500">Pay with M-Pesa STK Push</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                        
+                        <!-- Bank Transfer Option -->
+                        <label class="block p-4 border-2 rounded-lg cursor-pointer hover:border-primary transition"
+                               :class="$store.paymentMethod === 'bank' ? 'border-primary bg-blue-50' : 'border-gray-200'">
+                            <div class="flex items-center">
+                                <input type="radio" name="payment_method" value="bank"
+                                       x-model="$store.paymentMethod"
+                                       class="mr-4">
+                                <div class="flex-1">
+                                    <div class="flex items-center">
+                                        <svg class="w-8 h-8 text-primary mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                                        </svg>
+                                        <div>
+                                            <p class="font-medium text-gray-900">Bank Transfer</p>
+                                            <p class="text-sm text-gray-500">Request bank details on WhatsApp</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    
+                    <!-- Payment Partial Container -->
+                    <div id="payment-partial-container" class="mt-6">
+                        <!-- Mock Payment Partial -->
+                        <div id="mock-payment-partial" 
+                             x-data="{ ...$fetchWithTimeout(10000), paymentSuccess: false }"
+                             x-show="$store.paymentMethod === 'mock'">
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                                <h3 class="text-lg font-semibold text-blue-900 mb-4">Mock Payment</h3>
+                                <p class="text-sm text-blue-800 mb-4">
+                                    This is a test payment method. No actual money will be charged.
+                                </p>
+                                
+                                <form action="#" method="POST"
+                                      @submit.prevent="async (e) => {
+                                          const submitBtn = e.target.querySelector('button[type=submit]');
+                                          submitBtn.disabled = true;
+                                          
+                                          try {
+                                              const formData = new FormData(e.target);
+                                              const response = await fetch('{% url 'orders:pay_mock_api' order.order_number %}', {
+                                                  method: 'POST',
+                                                  body: formData,
+                                                  headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+                                              });
+                                              
+                                              const result = await response.json().catch(() => ({}));
+                                              if (response.ok) {
+                                                  paymentSuccess = true;
+                                                  setTimeout(() => {
+                                                      window.location.href = '{% url 'orders:confirmation' order.order_number %}';
+                                                  }, 1000);
+                                              } else {
+                                                  error = result.error || 'Payment failed';
+                                                  submitBtn.disabled = false;
+                                              }
+                                          } catch (err) {
+                                              error = err.message;
+                                              submitBtn.disabled = false;
+                                          }
+                                      }">
+                                    {% csrf_token %}
+                                    
+                                    <button type="submit" 
+                                            :disabled="loading || paymentSuccess"
+                                            class="w-full bg-green-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600 disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <span x-show="!loading && !paymentSuccess">Pay KES {{ order.total }} (Mock)</span>
+                                        <span x-show="loading">Processing...</span>
+                                        <span x-show="paymentSuccess">Payment Successful!</span>
+                                    </button>
+                                    
+                                    <!-- Error State -->
+                                    <div x-show="error" class="mt-4 text-sm text-red-600" x-text="error"></div>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <!-- Cash on Delivery Partial -->
+                        <div id="cod-payment-partial"
+                             x-data="{ ...$fetchWithTimeout(10000), orderConfirmed: false }"
+                             x-show="$store.paymentMethod === 'cod'">
+                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
+                                <h3 class="text-lg font-semibold text-yellow-900 mb-4">Cash on Delivery</h3>
+                                <p class="text-sm text-yellow-800 mb-4">
+                                    You will pay in cash when your order is delivered.
+                                </p>
+                                
+                                <form action="#" method="POST"
+                                      @submit.prevent="async (e) => {
+                                          const submitBtn = e.target.querySelector('button[type=submit]');
+                                          submitBtn.disabled = true;
+                                          
+                                          try {
+                                              const formData = new FormData(e.target);
+                                              const response = await fetch('{% url 'orders:confirm_cod_api' order.order_number %}', {
+                                                  method: 'POST',
+                                                  body: formData,
+                                                  headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+                                              });
+                                              
+                                              const result = await response.json().catch(() => ({}));
+                                              if (response.ok) {
+                                                  orderConfirmed = true;
+                                                  setTimeout(() => {
+                                                      window.location.href = '{% url 'orders:confirmation' order.order_number %}';
+                                                  }, 1000);
+                                              } else {
+                                                  error = result.error || 'Order confirmation failed';
+                                                  submitBtn.disabled = false;
+                                              }
+                                          } catch (err) {
+                                              error = err.message;
+                                              submitBtn.disabled = false;
+                                          }
+                                      }">
+                                    {% csrf_token %}
+                                    
+                                    <button type="submit" 
+                                            :disabled="loading || orderConfirmed"
+                                            class="w-full bg-accent text-white py-3 px-6 rounded-lg font-medium hover:bg-accent-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <span x-show="!loading && !orderConfirmed">Confirm Cash on Delivery Order</span>
+                                        <span x-show="loading">Confirming...</span>
+                                        <span x-show="orderConfirmed">Order Confirmed!</span>
+                                    </button>
+                                    
+                                    <!-- Error State -->
+                                    <div x-show="error" class="mt-4 text-sm text-red-600" x-text="error"></div>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <!-- M-Pesa Payment Partial -->
+                        <div id="mpesa-payment-partial"
+                             x-show="$store.paymentMethod === 'mpesa'"
+                             x-data="{
+                                 ...$fetchWithTimeout(10000),
+                                 phoneNumber: '',
+                                 phoneError: '',
+                                 stkInitiated: false,
+                                 polling: false,
+                                 paymentCompleted: false,
+                                 paymentFailed: false,
+                                 message: '',
+                                 pollTimer: null,
+                                 normalizePhone(phone) {
+                                     const digits = String(phone).replace(/\D/g, '');
+                                     if (digits.length === 10 && digits.startsWith('0') && (digits[1] === '7' || digits[1] === '1')) {
+                                         return '254' + digits.slice(1);
+                                     }
+                                     if (digits.length === 12 && digits.startsWith('254') && (digits[3] === '7' || digits[3] === '1')) {
+                                         return digits;
+                                     }
+                                     if (digits.length === 9 && (digits[0] === '7' || digits[0] === '1')) {
+                                         return '254' + digits;
+                                     }
+                                     return null;
+                                 },
+                                 async initiateSTKPush() {
+                                     this.phoneError = '';
+                                     this.error = '';
+                                     this.message = '';
+                                     const normalized = this.normalizePhone(this.phoneNumber);
+                                     if (!normalized) {
+                                         this.phoneError = 'Enter a valid M-Pesa number (e.g. 254712345678 or 0712345678).';
+                                         return;
+                                     }
+                                     this.loading = true;
+                                     try {
+                                         const response = await fetch('{% url 'orders:pay_mpesa_api' order.order_number %}', {
+                                             method: 'POST',
+                                             headers: {
+                                                 'Content-Type': 'application/json',
+                                                 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                                             },
+                                             body: JSON.stringify({ phone_number: normalized })
+                                         });
+                                         const result = await response.json().catch(() => ({}));
+                                         if (response.ok) {
+                                             this.stkInitiated = true;
+                                             this.message = 'Check your phone and enter your M-Pesa PIN to complete payment.';
+                                             this.startPolling();
+                                         } else {
+                                             this.error = result.error || 'M-Pesa request failed. Please try again.';
+                                         }
+                                     } catch (err) {
+                                         this.error = err.message || 'Network error. Please try again.';
+                                     } finally {
+                                         this.loading = false;
+                                     }
+                                 },
+                                 startPolling() {
+                                     this.polling = true;
+                                     let attempts = 0;
+                                     const maxAttempts = 20;
+                                     const poll = async () => {
+                                         if (!this.polling) return;
+                                         attempts++;
+                                         await this.pollOrder();
+                                         if (this.paymentCompleted || this.paymentFailed) {
+                                             this.polling = false;
+                                             return;
+                                         }
+                                         if (attempts >= maxAttempts) {
+                                             this.polling = false;
+                                             this.error = 'We did not receive a payment confirmation in time. Please check your M-Pesa messages or try again.';
+                                             return;
+                                         }
+                                         this.pollTimer = setTimeout(poll, 3000);
+                                     };
+                                     poll();
+                                 },
+                                 stopPolling() {
+                                     this.polling = false;
+                                     if (this.pollTimer) {
+                                         clearTimeout(this.pollTimer);
+                                         this.pollTimer = null;
+                                     }
+                                 },
+                                 async pollOrder() {
+                                     try {
+                                         const response = await fetch('{% url 'orders:order-detail' order.order_number %}', {
+                                             headers: { 'Accept': 'application/json' }
+                                         });
+                                         const data = await response.json().catch(() => ({}));
+                                         if (data.payment_status === 'paid') {
+                                             this.paymentCompleted = true;
+                                             this.message = 'Payment received. Redirecting...';
+                                             this.stopPolling();
+                                             setTimeout(() => {
+                                                 window.location.href = '{% url 'orders:confirmation' order.order_number %}';
+                                             }, 1000);
+                                         } else if (data.payment_status === 'failed') {
+                                             this.paymentFailed = true;
+                                             this.error = 'Payment was not completed. Please try again.';
+                                             this.stopPolling();
+                                         }
+                                     } catch (err) {
+                                         // silently ignore polling errors and retry
+                                     }
+                                 }
+                             }"
+                             @beforeunload.window="stopPolling()">
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-6">
+                                <h3 class="text-lg font-semibold text-green-900 mb-4">M-Pesa STK Push</h3>
+                                <p class="text-sm text-green-800 mb-4">
+                                    Enter your M-Pesa phone number to receive a payment prompt.
+                                </p>
+
+                                <form action="#" method="POST"
+                                      @submit.prevent="initiateSTKPush">
+                                    {% csrf_token %}
+
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                                            <input type="tel" x-model="phoneNumber" placeholder="07XXXXXXXX or 2547XXXXXXXX"
+                                                   :disabled="stkInitiated || polling || paymentCompleted"
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-600 disabled:opacity-50">
+                                            <p x-show="phoneError" x-text="phoneError" class="mt-1 text-sm text-red-600"></p>
+                                        </div>
+
+                                        <!-- Polling / Success Messages -->
+                                        <div x-show="message" x-text="message" class="text-sm text-green-800 bg-green-100 rounded p-3"></div>
+
+                                        <button type="submit"
+                                                :disabled="loading || stkInitiated || polling || paymentCompleted || !normalizePhone(phoneNumber)"
+                                                class="w-full bg-green-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600 disabled:opacity-50 disabled:cursor-not-allowed">
+                                            <span x-show="!loading && !stkInitiated && !paymentCompleted">Pay KES {{ order.total }} with M-Pesa</span>
+                                            <span x-show="loading" class="flex items-center justify-center">
+                                                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                </svg>
+                                                Sending request to your phone...
+                                            </span>
+                                            <span x-show="!loading && (stkInitiated || polling) && !paymentCompleted">Waiting for payment...</span>
+                                            <span x-show="paymentCompleted">Payment Successful!</span>
+                                        </button>
+
+                                        <!-- Error State -->
+                                        <div x-show="error" x-text="error" class="text-sm text-red-600"></div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <!-- Bank Transfer Partial -->
+                        <div id="bank-payment-partial"
+                             x-show="$store.paymentMethod === 'bank'">
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                                <h3 class="text-lg font-semibold text-blue-900 mb-4">Bank Transfer</h3>
+                                <p class="text-sm text-blue-800 mb-4">
+                                    Click the button below to request the seller's bank details via WhatsApp. Your order will remain pending until payment is confirmed.
+                                </p>
+                                
+                                <a href="{% order_whatsapp_url order request 'bank' %}"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="w-full inline-flex items-center justify-center bg-green-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600">
+                                    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                                    </svg>
+                                    Request Bank Details on WhatsApp
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Order Summary -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow p-6 sticky top-24">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
+                    
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Order Number</span>
+                            <span class="text-gray-900 font-mono">{{ order.order_number }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Subtotal</span>
+                            <span class="text-gray-900">KES {{ order.subtotal }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Shipping</span>
+                            <span class="text-gray-900">KES {{ order.shipping_total }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Tax</span>
+                            <span class="text-gray-900">KES {{ order.tax_total }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t pt-4 mb-6">
+                        <div class="flex justify-between">
+                            <span class="text-lg font-semibold text-gray-900">Total</span>
+                            <span class="text-lg font-bold text-gray-900">KES {{ order.total }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                        <h3 class="text-sm font-medium text-gray-700 mb-2">Shipping To:</h3>
+                        <p class="text-sm text-gray-600">{{ order.shipping_address.get_full_name }}</p>
+                        <p class="text-sm text-gray-600">{{ order.shipping_address.get_full_address }}</p>
+                    </div>
+                    
+                    <a href="{% url 'orders:checkout_review' %}" 
+                       class="block w-full text-center text-primary hover:text-primary-dark font-medium">
+                        ← Back to Review
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alpine.js Store for Payment Method -->
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.store('paymentMethod', {
+        method: null
+    });
+});
+</script>
+{% endblock %}

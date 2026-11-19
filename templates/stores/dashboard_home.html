@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - {{ store.name }} - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Dashboard</h1>
+            <span class="px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                {{ store.get_status_display }}
+            </span>
+        </div>
+
+        {% if offer_products %}
+        <!-- Products on Offer -->
+        <style>
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in-up { animation: fadeInUp 0.6s ease-out both; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        </style>
+        <div class="mb-8 animate-fade-in-up">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-900 flex items-center">
+                    <span class="w-3 h-3 bg-accent rounded-full mr-2 animate-pulse"></span>
+                    Products on Offer
+                </h2>
+                <a href="{% url 'stores:products' %}" class="text-sm text-primary hover:text-primary-dark font-medium">Manage Offers</a>
+            </div>
+            <div class="flex overflow-x-auto space-x-4 pb-4 -mx-4 px-4 md:mx-0 md:px-0 snap-x snap-mandatory scroll-smooth no-scrollbar">
+                {% for product in offer_products %}
+                    <a href="{% url 'catalog:product_detail' product.store.slug product.slug %}" class="flex-shrink-0 w-56 snap-start group">
+                        <div class="relative bg-white rounded-xl shadow-md overflow-hidden border-2 border-transparent group-hover:border-accent group-hover:shadow-xl transition-all duration-300">
+                            <div class="absolute top-2 left-2 z-10">
+                                <span class="bg-accent text-white text-xs font-bold px-2 py-1 rounded-full shadow animate-pulse">ON OFFER</span>
+                            </div>
+                            <div class="h-40 bg-gray-200 overflow-hidden">
+                                {% if product.images.first %}
+                                    <img src="{{ product.images.first.image }}" alt="{{ product.images.first.alt_text|default:product.name }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                                {% else %}
+                                    <div class="w-full h-full flex items-center justify-center bg-gray-300">
+                                        <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                        </svg>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="p-3">
+                                <p class="text-xs text-gray-500 mb-1">{{ product.store.name }}</p>
+                                <h3 class="text-sm font-semibold text-gray-900 line-clamp-2 group-hover:text-primary">{{ product.name }}</h3>
+                                <p class="mt-2 text-base font-bold text-accent">KES {{ product.base_price }}</p>
+                            </div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Revenue This Week -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Revenue This Week</p>
+                        <p class="text-2xl font-bold text-gray-900">KES {{ weekly_revenue }}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2-.895-3-2-3 2z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v6m0 6v6m6-6H6"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Revenue This Month -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Revenue This Month</p>
+                        <p class="text-2xl font-bold text-gray-900">KES {{ monthly_revenue }}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Pending Orders -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Pending Orders</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ pending_orders }}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                        <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414-2.414a1 1 0 01-.707-.293h-3.172a1 1 0 01-.707.293l-2.414 2.414a1 1 0 00-.707.293H6"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Low Stock Alerts -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Low Stock Alerts</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ low_stock_products }}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                        <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3L13.732 20c.77 1.333 2.694 1.333 3.464 0l8.464-4c.77-1.333-.192-3-1.732-3z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="bg-white rounded-lg shadow p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <a href="{% url 'stores:products' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Manage Products</p>
+                        <p class="text-sm text-gray-500">View and edit products</p>
+                    </div>
+                </a>
+                
+                <a href="{% url 'stores:orders' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414-2.414a1 1 0 01-.707-.293h-3.172a1 1 0 01-.707.293l-2.414 2.414a1 1 0 00-.707.293H6"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Manage Orders</p>
+                        <p class="text-sm text-gray-500">View and update orders</p>
+                    </div>
+                </a>
+                
+                <a href="{% url 'stores:analytics' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">View Analytics</p>
+                        <p class="text-sm text-gray-500">Sales and performance</p>
+                    </div>
+                </a>
+
+                <a href="{% url 'stores:reports' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Reports</p>
+                        <p class="text-sm text-gray-500">Download store performance report</p>
+                    </div>
+                </a>
+
+                <a href="{% url 'stores:payouts' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-accent rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">View Payouts</p>
+                        <p class="text-sm text-gray-500">Check earnings and payouts</p>
+                    </div>
+                </a>
+                
+                <a href="{% url 'stores:edit-store' %}" class="flex items-center p-4 border rounded-lg hover:bg-gray-50 transition">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Edit Store Profile</p>
+                        <p class="text-sm text-gray-500">Update store information</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Recent Orders -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-gray-900">Recent Orders</h2>
+                <a href="{% url 'stores:orders' %}" class="text-primary hover:text-primary-dark font-medium">View All</a>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Order #</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Customer</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Product</th>
+                            <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Status</th>
+                            <th class="text-right py-3 px-4 text-sm font-medium text-gray-500">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="py-3 px-4 text-sm text-gray-900">#12345</td>
+                            <td class="py-3 px-4 text-sm text-gray-600">customer@example.com</td>
+                            <td class="py-3 px-4 text-sm text-gray-900">Test Product</td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Pending</span>
+                            </td>
+                            <td class="py-3 px-4 text-right text-sm text-gray-900">KES 1,000</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

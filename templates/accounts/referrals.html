@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+
+{% block title %}My Points & Referrals - Good Price{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-5xl mx-auto">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">My Points & Referrals</h1>
+            <p class="mt-2 text-gray-600">Earn points by inviting friends and shopping, then redeem them for wallet credit.</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-primary/10 text-primary">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm text-gray-500">Points Balance</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ wallet.points }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-green-100 text-green-700">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm text-gray-500">Wallet Balance</p>
+                        <p class="text-2xl font-bold text-gray-900">KES {{ wallet.balance }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-accent/10 text-accent">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm text-gray-500">Successful Referrals</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ referral_count }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Redeem Points -->
+            <div class="bg-white rounded-lg shadow p-6"
+                 x-data="{ points: '', loading: false, error: '', message: '', balance: {{ wallet.balance }}, pointsBalance: {{ wallet.points }} }"
+                 x-init="
+                    $watch('points', value => {
+                        if (value && value > $data.pointsBalance) {
+                            error = 'You cannot redeem more points than you have.';
+                        } else {
+                            error = '';
+                        }
+                    })
+                 ">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">Redeem Points</h2>
+                <p class="text-sm text-gray-600 mb-4">1 point = 1 KES. Redeemed points are added to your wallet balance.</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="redeem_points" class="block text-sm font-medium text-gray-700 mb-1">Points to redeem</label>
+                        <input type="number" id="redeem_points" x-model="points" min="1" :max="pointsBalance"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                               placeholder="Enter points amount">
+                        <p class="text-xs text-gray-500 mt-1">Max: <span x-text="pointsBalance"></span> points</p>
+                    </div>
+
+                    <div x-show="error" class="text-sm text-red-600" x-text="error"></div>
+                    <div x-show="message" class="text-sm text-green-600" x-text="message"></div>
+
+                    <button type="button"
+                            @click="async () => {
+                                error = '';
+                                message = '';
+                                if (!points || points <= 0) {
+                                    error = 'Please enter a valid number of points.';
+                                    return;
+                                }
+                                if (parseInt(points) > pointsBalance) {
+                                    error = 'Insufficient points balance.';
+                                    return;
+                                }
+                                loading = true;
+                                try {
+                                    const response = await fetch('{% url 'payments:wallet-redeem-points' %}', {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                                        },
+                                        body: JSON.stringify({ points: parseInt(points) })
+                                    });
+                                    const data = await response.json().catch(() => ({}));
+                                    if (response.ok) {
+                                        const pointsToRedeem = parseInt(points);
+                                        points = '';
+                                        balance = data.balance ?? (parseFloat(balance) + pointsToRedeem);
+                                        pointsBalance = data.points ?? (pointsBalance - pointsToRedeem);
+                                        message = `Redeemed successfully! KES ${pointsToRedeem} added to your wallet.`;
+                                    } else {
+                                        error = data.detail || data.error || 'Failed to redeem points. Please try again.';
+                                    }
+                                } catch (err) {
+                                    error = err.message || 'Network error. Please try again.';
+                                } finally {
+                                    loading = false;
+                                }
+                            }"
+                            :disabled="loading || !points || parseInt(points) > pointsBalance"
+                            class="w-full bg-primary text-white py-2 px-4 rounded-md font-medium hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition">
+                        <span x-show="!loading">Redeem Points</span>
+                        <span x-show="loading">Redeeming...</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Referral Code & Share -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">Invite Friends</h2>
+                <p class="text-sm text-gray-600 mb-4">Share your unique referral link. You earn <strong>{{ referral_points }} points</strong> when someone signs up.</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Your referral code</label>
+                        <div class="flex">
+                            <input type="text" value="{{ referral_code }}" readonly
+                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-l-md bg-gray-50 text-gray-900 font-mono">
+                            <button type="button"
+                                    @click="navigator.clipboard.writeText('{{ referral_code }}').then(() => alert('Referral code copied!'))"
+                                    class="bg-gray-100 text-gray-700 px-4 py-2 border border-l-0 border-gray-300 rounded-r-md hover:bg-gray-200 transition">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Share link</label>
+                        <div class="flex">
+                            <input type="text" value="{{ share_url }}" readonly
+                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-l-md bg-gray-50 text-gray-900 text-sm">
+                            <button type="button"
+                                    @click="navigator.clipboard.writeText('{{ share_url }}').then(() => alert('Share link copied!'))"
+                                    class="bg-gray-100 text-gray-700 px-4 py-2 border border-l-0 border-gray-300 rounded-r-md hover:bg-gray-200 transition">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+
+                    <a :href="`https://wa.me/?text=${encodeURIComponent('Join me on Good Price and get great wholesale deals! Use my referral code: {{ referral_code }} or sign up here: {{ share_url }}')}`"
+                       target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center w-full bg-green-600 text-white py-2 px-4 rounded-md font-medium hover:bg-green-700 transition">
+                        <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.48 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                        </svg>
+                        Share on WhatsApp
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- How it Works -->
+        <div class="bg-white rounded-lg shadow p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">How the Points Program Works</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="flex items-start">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold">1</div>
+                    <div class="ml-4">
+                        <h3 class="font-medium text-gray-900">Refer Friends</h3>
+                        <p class="text-sm text-gray-600">Share your link. When a friend registers with your code, you earn {{ referral_points }} points.</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold">2</div>
+                    <div class="ml-4">
+                        <h3 class="font-medium text-gray-900">Shop & Earn</h3>
+                        <p class="text-sm text-gray-600">Earn 1 point for every KES 100 you spend on paid orders.</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold">3</div>
+                    <div class="ml-4">
+                        <h3 class="font-medium text-gray-900">Redeem to Wallet</h3>
+                        <p class="text-sm text-gray-600">Convert your points to wallet credit and use it to pay for future orders.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Referred Friends -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">Friends You Referred</h2>
+                {% if referrals %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="px-4 py-2 font-medium">Email</th>
+                                    <th class="px-4 py-2 font-medium">Joined</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for referral in referrals %}
+                                    <tr class="border-t">
+                                        <td class="px-4 py-3">{{ referral.email }}</td>
+                                        <td class="px-4 py-3 text-gray-500">{{ referral.date_joined|date:'M d, Y' }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-gray-500 text-sm">You haven't referred anyone yet. Share your link to start earning!</p>
+                {% endif %}
+            </div>
+
+            <!-- Points History -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">Points History</h2>
+                {% if points_transactions %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="px-4 py-2 font-medium">Date</th>
+                                    <th class="px-4 py-2 font-medium">Points</th>
+                                    <th class="px-4 py-2 font-medium">Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for txn in points_transactions %}
+                                    <tr class="border-t">
+                                        <td class="px-4 py-3 text-gray-500">{{ txn.created_at|date:'M d, Y' }}</td>
+                                        <td class="px-4 py-3 font-medium {% if txn.points > 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                                            {% if txn.points > 0 %}+{% endif %}{{ txn.points }}
+                                        </td>
+                                        <td class="px-4 py-3">{{ txn.description }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-gray-500 text-sm">No points activity yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

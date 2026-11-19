@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics - {{ store.name }} - Good Price{% endblock %}
+
+{% block extra_head %}
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)] bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Analytics</h1>
+            <a href="{% url 'stores:dashboard' %}" class="text-primary hover:text-primary-dark font-medium">
+                ← Back to Dashboard
+            </a>
+        </div>
+        
+        <!-- Analytics Data -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6"
+             x-data="{ 
+                 analytics: null,
+                 loading: true,
+                 ...$fetchWithTimeout(8000),
+                 loadAnalytics() {
+                     this.loading = true;
+                     fetch('/api/stores/dashboard/analytics/')
+                         .then(response => response.json())
+                         .then(data => {
+                             this.analytics = data;
+                             this.loading = false;
+                             this.$nextTick(() => this.renderCharts());
+                         })
+                         .catch(err => {
+                             console.error('Failed to load analytics:', err);
+                             this.loading = false;
+                         });
+                 },
+                 renderCharts() {
+                     if (!this.analytics) return;
+                     
+                     // Revenue Chart
+                     const revenueCtx = document.getElementById('revenueChart');
+                     if (revenueCtx) {
+                         new Chart(revenueCtx, {
+                             type: 'line',
+                             data: {
+                                 labels: this.analytics.daily_revenue.map(d => d.period).reverse(),
+                                 datasets: [{
+                                     label: 'Revenue (KES)',
+                                     data: this.analytics.daily_revenue.map(d => parseFloat(d.total_revenue)).reverse(),
+                                     borderColor: '#2563eb',
+                                     backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                                     fill: true,
+                                     tension: 0.4
+                                 }]
+                             },
+                             options: {
+                                 responsive: true,
+                                 maintainAspectRatio: false,
+                                 plugins: {
+                                     legend: {
+                                         display: false
+                                     }
+                                 },
+                                 scales: {
+                                     y: {
+                                         beginAtZero: true
+                                     }
+                                 }
+                             }
+                         });
+                     }
+                     
+                     // Top Products Chart
+                     const productsCtx = document.getElementById('productsChart');
+                     if (productsCtx) {
+                         new Chart(productsCtx, {
+                             type: 'bar',
+                             data: {
+                                 labels: this.analytics.top_products.map(p => p.product_name),
+                                 datasets: [{
+                                     label: 'Revenue (KES)',
+                                     data: this.analytics.top_products.map(p => parseFloat(p.revenue)),
+                                     backgroundColor: '#10b981'
+                                 }]
+                             },
+                             options: {
+                                 responsive: true,
+                                 maintainAspectRatio: false,
+                                 plugins: {
+                                     legend: {
+                                         display: false
+                                     }
+                                 },
+                                 scales: {
+                                     y: {
+                                         beginAtZero: true
+                                     }
+                                 }
+                             }
+                         });
+                     }
+                 }
+             }"
+             x-init="loadAnalytics()">
+            
+            <!-- Loading State -->
+            <div x-show="loading" class="p-12 text-center">
+                <svg class="animate-spin h-8 w-8 mx-auto text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600">Loading analytics...</p>
+            </div>
+            
+            <!-- Analytics Content -->
+            <div x-show="!loading && analytics">
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-blue-50 rounded-lg p-6">
+                        <p class="text-sm text-blue-600 font-medium">Total Revenue</p>
+                        <p class="text-2xl font-bold text-blue-900" x-text="'KES ' + analytics.total_revenue"></p>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-6">
+                        <p class="text-sm text-green-600 font-medium">Total Orders</p>
+                        <p class="text-2xl font-bold text-green-900" x-text="analytics.total_orders"></p>
+                    </div>
+                    <div class="bg-purple-50 rounded-lg p-6">
+                        <p class="text-sm text-purple-600 font-medium">Items Sold</p>
+                        <p class="text-2xl font-bold text-purple-900" x-text="analytics.total_items_sold"></p>
+                    </div>
+                    <div class="bg-yellow-50 rounded-lg p-6">
+                        <p class="text-sm text-yellow-600 font-medium">Avg Order Value</p>
+                        <p class="text-2xl font-bold text-yellow-900" x-text="'KES ' + analytics.average_order_value"></p>
+                    </div>
+                </div>
+                
+                <!-- Revenue Chart -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Revenue Over Time</h2>
+                    <div class="h-80">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Top Products Chart -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Top Products</h2>
+                    <div class="h-80">
+                        <canvas id="productsChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Top Products Table -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Top Products Details</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b">
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">Product</th>
+                                    <th class="text-right py-3 px-4 text-sm font-medium text-gray-500">Quantity Sold</th>
+                                    <th class="text-right py-3 px-4 text-sm font-medium text-gray-500">Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="product in analytics.top_products" :key="product.product_id">
+                                    <tr class="border-b">
+                                        <td class="py-3 px-4 text-sm text-gray-900" x-text="product.product_name"></td>
+                                        <td class="py-3 px-4 text-right text-sm text-gray-600" x-text="product.quantity_sold"></td>
+                                        <td class="py-3 px-4 text-right text-sm text-gray-900" x-text="'KES ' + product.revenue"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

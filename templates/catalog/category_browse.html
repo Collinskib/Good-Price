@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+{% load seo_extras %}
+
+{% block title %}{% if category %}{{ category.name }} — Good Price{% else %}Browse Products — Good Price{% endif %}{% endblock %}
+{% block meta_description %}{% if category %}Buy {{ category.name }} online at Good Price. Discover wholesale deals on {{ category.name }} from trusted stores in Kenya with fast delivery.{% else %}Browse all products on Good Price. Wholesale deals, trusted Kenyan stores, and fast delivery on everyday essentials.{% endif %}{% endblock %}
+{% block meta_keywords %}{% if category %}{{ category.name }}, wholesale {{ category.name }}, cheap {{ category.name }}, Kenya{% else %}wholesale products, browse products, Kenya, Good Price, online shopping{% endif %}{% endblock %}
+{% block og_title %}{% if category %}{{ category.name }} — Good Price{% else %}Browse Products — Good Price{% endif %}{% endblock %}
+{% block og_description %}{% if category %}Shop {{ category.name }} at Good Price. Wholesale deals from trusted Kenyan stores, delivered fast.{% else %}Browse all products on Good Price. Quality finds at honest prices, delivered fast.{% endif %}{% endblock %}
+
+{% block extra_head %}
+{% url 'home' as home_url %}
+{% if category %}{% url 'catalog:category' category.slug as category_url %}{% endif %}
+<!-- Breadcrumb structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": {{ home_url|absolute_uri:request|json }}
+    }{% if category %},
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ category.name|json }},
+      "item": {{ category_url|absolute_uri:request|json }}
+    }{% endif %}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-16rem)]">
+    <!-- Breadcrumb -->
+    <div class="bg-gray-100">
+        <div class="container mx-auto px-4 py-4">
+            <nav class="flex items-center space-x-2 text-sm">
+                <a href="{% url 'home' %}" class="text-gray-600 hover:text-primary">Home</a>
+                <span class="text-gray-400">/</span>
+                {% if category %}
+                    <span class="text-gray-900">{{ category.name }}</span>
+                {% else %}
+                    <span class="text-gray-900">Browse Products</span>
+                {% endif %}
+            </nav>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8" x-data="{ loading: false, error: null }">
+        <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Sidebar Filters -->
+            <aside class="lg:w-64 flex-shrink-0 lg:sticky lg:top-8 lg:self-start">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-lg font-semibold mb-4">Filters</h2>
+                    
+                    <!-- Filter Form with Plain HTML Fallback -->
+                    <form action="" method="GET" id="filter-form"
+                          @submit.prevent="async (e) => {
+                              loading = true;
+                              error = null;
+                              try {
+                                  const formData = new FormData(e.target);
+                                  const params = new URLSearchParams(formData).toString();
+                                  const response = await fetch(window.location.pathname + '?' + params, {
+                                      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                                  });
+                                  if (response.ok) {
+                                      const html = await response.text();
+                                      document.getElementById('product-results').innerHTML = html;
+                                      if (typeof window.resetInfiniteScroll === 'function') {
+                                          window.resetInfiniteScroll();
+                                      }
+                                      window.history.pushState({}, '', window.location.pathname + '?' + params);
+                                  } else {
+                                      error = 'Failed to apply filters';
+                                  }
+                              } catch (err) {
+                                  error = err.message;
+                              } finally {
+                                  loading = false;
+                              }
+                          }">
+                        
+                        <input type="hidden" name="q" value="{{ filters.q|default:'' }}">
+                        
+                        <!-- Store Filter -->
+                        {% if stores|length > 1 %}
+                        <div class="mb-6">
+                            <h3 class="text-sm font-medium text-gray-900 mb-2">Store</h3>
+                            <select name="store" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">All Stores</option>
+                                {% for store in stores %}
+                                    <option value="{{ store.slug }}" 
+                                            {% if filters.store == store.slug %}selected{% endif %}>
+                                        {{ store.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Sort -->
+                        <div class="mb-6">
+                            <h3 class="text-sm font-medium text-gray-900 mb-2">Sort By</h3>
+                            <select name="sort" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest</option>
+                                <option value="-newest" {% if filters.sort == '-newest' %}selected{% endif %}>Oldest</option>
+                                <option value="price" {% if filters.sort == 'price' %}selected{% endif %}>Price: Low to High</option>
+                                <option value="-price" {% if filters.sort == '-price' %}selected{% endif %}>Price: High to Low</option>
+                                <option value="best_selling" {% if filters.sort == 'best_selling' %}selected{% endif %}>Best Selling</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Loading State -->
+                        <div x-show="loading" class="text-center text-sm text-gray-600 mb-4">
+                            <svg class="animate-spin h-5 w-5 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Applying...
+                        </div>
+                        
+                        <!-- Error State -->
+                        <div x-show="error" class="mb-4 text-sm text-red-600" x-text="error"></div>
+                        
+                        <button type="submit" 
+                                :disabled="loading"
+                                class="w-full bg-primary text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed">
+                            Apply
+                        </button>
+                        
+                        <a href="" class="block w-full mt-2 text-center text-sm text-gray-600 hover:text-primary">
+                            Clear
+                        </a>
+                    </form>
+                    
+                    <!-- Categories -->
+                    <div class="mt-6 pt-6 border-t">
+                        <h3 class="hidden lg:block text-sm font-medium text-gray-900 mb-2">Categories</h3>
+
+                        <!-- Mobile dropdown -->
+                        <label for="mobile-category-select" class="block lg:hidden text-sm font-medium text-gray-900 mb-2">Categories</label>
+                        <select id="mobile-category-select"
+                                class="block lg:hidden w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                onchange="if (this.value) window.location.href = this.value;">
+                            <option value="{% url 'catalog:browse' %}" {% if not category %}selected{% endif %}>All Categories</option>
+                            {% for cat in categories %}
+                                <option value="{% url 'catalog:category' cat.slug %}" {% if category and category.slug == cat.slug %}selected{% endif %}>
+                                    {{ cat.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        <!-- Desktop list -->
+                        <ul class="hidden lg:block space-y-2 max-h-60 overflow-y-auto">
+                            <li>
+                                <a href="{% url 'catalog:browse' %}"
+                                   class="text-sm text-gray-600 hover:text-primary {% if not category %}font-medium text-primary{% endif %}">
+                                    All Categories
+                                </a>
+                            </li>
+                            {% for cat in categories %}
+                                <li>
+                                    <a href="{% url 'catalog:category' cat.slug %}"
+                                       class="text-sm text-gray-600 hover:text-primary {% if category and category.slug == cat.slug %}font-medium text-primary{% endif %}">
+                                        {{ cat.name }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </aside>
+            
+            <!-- Product Grid -->
+            <main class="flex-1">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold text-gray-900">
+                        {% if category %}{{ category.name }}{% else %}All Products{% endif %}
+                    </h1>
+                    <p class="text-sm text-gray-600 mt-1">
+                        {{ paginator.count }} products found
+                    </p>
+                </div>
+                
+                <!-- Sticky Search Bar -->
+                <div class="sticky top-16 z-40 bg-white/95 backdrop-blur-sm py-4 mb-4 border-b border-gray-100">
+                    <form action="" method="GET"
+                          @submit.prevent="async (e) => {
+                              loading = true;
+                              error = null;
+                              try {
+                                  const formData = new FormData(e.target);
+                                  const params = new URLSearchParams(formData).toString();
+                                  const response = await fetch(window.location.pathname + '?' + params, {
+                                      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                                  });
+                                  if (response.ok) {
+                                      const html = await response.text();
+                                      document.getElementById('product-results').innerHTML = html;
+                                      if (typeof window.resetInfiniteScroll === 'function') {
+                                          window.resetInfiniteScroll();
+                                      }
+                                      window.history.pushState({}, '', window.location.pathname + '?' + params);
+                                  } else {
+                                      error = 'Search failed';
+                                  }
+                              } catch (err) {
+                                  error = err.message;
+                              } finally {
+                                  loading = false;
+                              }
+                          }">
+                        <input type="hidden" name="store" value="{{ filters.store|default:'' }}">
+                        <input type="hidden" name="sort" value="{{ filters.sort|default:'newest' }}">
+                        <div class="flex items-center gap-2">
+                            <input type="text" name="q" value="{{ filters.q|default:'' }}"
+                                   placeholder="Search products..."
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                            <button type="submit" :disabled="loading"
+                                    class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+                                Search
+                            </button>
+                        </div>
+                    </form>
+                    <div x-show="error" class="mt-2 text-sm text-red-600" x-text="error"></div>
+                </div>
+
+                <!-- Loading Skeleton -->
+                <div x-show="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for i in "123456" %}
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                            <div class="h-48 bg-gray-200 animate-pulse"></div>
+                            <div class="p-4">
+                                <div class="h-4 bg-gray-200 rounded animate-pulse mb-2"></div>
+                                <div class="h-4 bg-gray-200 rounded animate-pulse w-2/3"></div>
+                                <div class="h-6 bg-gray-200 rounded animate-pulse mt-4 w-1/2"></div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Product Results -->
+                <div id="product-results" x-show="!loading">
+                    {% include 'catalog/_product_results.html' %}
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    let loading = false;
+    let hasMore = true;
+    let observer = null;
+
+    function getSentinel() {
+        return document.getElementById('infinite-scroll-sentinel');
+    }
+
+    function setLoading(show) {
+        const el = document.getElementById('infinite-loading');
+        if (el) el.classList.toggle('hidden', !show);
+    }
+
+    async function loadMore() {
+        if (loading || !hasMore) return;
+        const sentinel = getSentinel();
+        if (!sentinel) {
+            hasMore = false;
+            return;
+        }
+        const nextPage = parseInt(sentinel.dataset.nextPage || '2', 10);
+
+        loading = true;
+        setLoading(true);
+
+        const params = new URLSearchParams(window.location.search);
+        params.set('page', nextPage);
+
+        try {
+            const response = await fetch(window.location.pathname + '?' + params.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('Failed to load more products');
+            const html = await response.text();
+            if (!html.trim()) {
+                hasMore = false;
+            } else {
+                const grid = document.getElementById('product-grid');
+                if (grid) {
+                    grid.insertAdjacentHTML('beforeend', html);
+                }
+            }
+        } catch (err) {
+            console.error(err);
+            hasMore = false;
+        } finally {
+            loading = false;
+            setLoading(false);
+            observeSentinel();
+        }
+    }
+
+    function observeSentinel() {
+        if (observer) observer.disconnect();
+        const sentinel = getSentinel();
+        if (!sentinel || !hasMore) return;
+        observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    loadMore();
+                }
+            });
+        }, { rootMargin: '300px' });
+        observer.observe(sentinel);
+    }
+
+    window.resetInfiniteScroll = function () {
+        loading = false;
+        hasMore = true;
+        observeSentinel();
+    };
+
+    observeSentinel();
+})();
+</script>
+{% endblock %}

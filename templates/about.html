@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}About Us — Good Price Wholesale Suppliers{% endblock %}
+{% block meta_description %}Learn about Good Price Wholesale Suppliers, Kenya's trusted wholesale marketplace connecting smart shoppers with verified local stores.{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="bg-gradient-to-br from-primary via-secondary to-accent text-white">
+    <div class='container mx-auto px-4 py-16 md:py-24'>
+        <div class='max-w-4xl mx-auto text-center'>
+            <span class='inline-block px-3 py-1 mb-4 text-xs font-semibold tracking-wide uppercase bg-white/10 rounded-full'>
+                Kenya's Trusted Wholesale Marketplace
+            </span>
+            <h1 class='text-4xl md:text-6xl font-extrabold mb-6 leading-tight'>
+                Quality Finds. <span class='text-accent'>Unbeatable Prices.</span>
+            </h1>
+            <p class='text-lg md:text-xl text-white/80 mb-8 max-w-2xl mx-auto'>
+                Welcome to <strong>Good Price Wholesale Suppliers</strong> — the one-stop marketplace where smart shoppers meet verified local stores. Discover everyday essentials, bulk bargains, and hidden gems at prices that keep your wallet happy.
+            </p>
+            <p class='text-base text-white/70 mb-8 max-w-xl mx-auto'>
+                No middlemen. No hidden fees. Just honest deals, secure checkout, and delivery you can count on.
+            </p>
+            <div class='flex flex-col sm:flex-row items-center justify-center gap-4 mb-8'>
+                {% if user.is_authenticated %}
+                    <a href='{% url 'catalog:browse' %}' class='w-full sm:w-auto px-8 py-3 bg-accent hover:bg-accent-dark text-white font-semibold rounded-lg shadow-lg transition transform hover:-translate-y-0.5'>
+                        Start Shopping
+                    </a>
+                    {% if user.is_store_owner %}
+                        <a href='{% url 'stores:dashboard' %}' class='w-full sm:w-auto px-8 py-3 bg-white text-primary font-semibold rounded-lg hover:bg-gray-100 transition'>
+                            My Store Dashboard
+                        </a>
+                    {% else %}
+                        <a href='{% url 'stores:store-apply' %}' class='w-full sm:w-auto px-8 py-3 bg-white text-primary font-semibold rounded-lg hover:bg-gray-100 transition'>
+                            Apply to Sell
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a href='{% url 'accounts:register' %}' class='w-full sm:w-auto px-8 py-3 bg-accent hover:bg-accent-dark text-white font-semibold rounded-lg shadow-lg transition transform hover:-translate-y-0.5'>
+                        Create Free Account
+                    </a>
+                    <a href='{% url 'accounts:login' %}' class='w-full sm:w-auto px-8 py-3 bg-white text-primary font-semibold rounded-lg hover:bg-gray-100 transition'>
+                        Sign In
+                    </a>
+                {% endif %}
+            </div>
+            <p class='text-sm text-white/70'>Free to join. No credit card required.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Bar -->
+<div class='bg-primary text-white'>
+    <div class='container mx-auto px-4 py-12'>
+        <div class='grid grid-cols-2 md:grid-cols-4 gap-8 text-center'>
+            <div>
+                <div class='text-4xl md:text-5xl font-extrabold text-accent'>{{ total_products|default:'0' }}+</div>
+                <div class='text-sm text-white/70 uppercase tracking-wide mt-2'>Products Listed</div>
+            </div>
+            <div>
+                <div class='text-4xl md:text-5xl font-extrabold text-white'>{{ total_stores|default:'0' }}+</div>
+                <div class='text-sm text-white/70 uppercase tracking-wide mt-2'>Verified Stores</div>
+            </div>
+            <div>
+                <div class='text-4xl md:text-5xl font-extrabold text-accent'>50K+</div>
+                <div class='text-sm text-white/70 uppercase tracking-wide mt-2'>Orders Delivered</div>
+            </div>
+            <div>
+                <div class='text-4xl md:text-5xl font-extrabold text-white'>99%</div>
+                <div class='text-sm text-white/70 uppercase tracking-wide mt-2'>Happy Customers</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mission Section -->
+<div class='bg-slate-50 py-16 md:py-24'>
+    <div class='container mx-auto px-4'>
+        <div class='grid md:grid-cols-2 gap-12 items-center'>
+            <div>
+                <span class='inline-block px-3 py-1 mb-4 text-xs font-semibold tracking-wide uppercase bg-accent/10 text-accent rounded-full'>Our Mission</span>
+                <h2 class='text-3xl md:text-4xl font-bold text-primary mb-6'>Bringing Wholesale Savings to Every Kenyan Shopper</h2>
+                <p class='text-gray-600 mb-4 leading-relaxed'>
+                    We believe everyone deserves access to quality products at honest prices. Good Price connects buyers directly with verified local vendors, cutting out unnecessary middlemen so you save more on every order.
+                </p>
+                <p class='text-gray-600 leading-relaxed'>
+                    From household essentials to business stock, our marketplace makes it easy to compare, order, and receive products — all while supporting Kenyan entrepreneurs.
+                </p>
+            </div>
+            <div class='bg-white rounded-2xl shadow-xl p-8 border border-slate-100'>
+                <div class='grid grid-cols-2 gap-6 text-center'>
+                    <div class='p-4 bg-primary/10 rounded-xl'>
+                        <div class='w-12 h-12 mx-auto mb-3 bg-primary rounded-full flex items-center justify-center'>
+                            <svg class='w-6 h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'></path>
+                            </svg>
+                        </div>
+                        <h3 class='font-semibold text-primary'>Better Prices</h3>
+                        <p class='text-xs text-gray-500 mt-1'>Competitive wholesale rates</p>
+                    </div>
+                    <div class='p-4 bg-accent/10 rounded-xl'>
+                        <div class='w-12 h-12 mx-auto mb-3 bg-accent rounded-full flex items-center justify-center'>
+                            <svg class='w-6 h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'></path>
+                            </svg>
+                        </div>
+                        <h3 class='font-semibold text-primary'>Trusted Vendors</h3>
+                        <p class='text-xs text-gray-500 mt-1'>Verified store partners</p>
+                    </div>
+                    <div class='p-4 bg-primary/10 rounded-xl'>
+                        <div class='w-12 h-12 mx-auto mb-3 bg-primary rounded-full flex items-center justify-center'>
+                            <svg class='w-6 h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M13 10V3L4 14h7v7l9-11h-7z'></path>
+                            </svg>
+                        </div>
+                        <h3 class='font-semibold text-primary'>Fast Delivery</h3>
+                        <p class='text-xs text-gray-500 mt-1'>From cart to doorstep</p>
+                    </div>
+                    <div class='p-4 bg-accent/10 rounded-xl'>
+                        <div class='w-12 h-12 mx-auto mb-3 bg-accent rounded-full flex items-center justify-center'>
+                            <svg class='w-6 h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'></path>
+                            </svg>
+                        </div>
+                        <h3 class='font-semibold text-primary'>Secure Payments</h3>
+                        <p class='text-xs text-gray-500 mt-1'>Multiple safe options</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Values Section -->
+<div class='bg-gradient-to-r from-primary to-secondary text-white py-16'>
+    <div class='container mx-auto px-4'>
+        <div class='text-center mb-12'>
+            <h2 class='text-3xl md:text-4xl font-bold mb-4'>What We Stand For</h2>
+            <p class='text-white/70 max-w-2xl mx-auto'>Built for Kenyan shoppers and sellers, our platform is guided by values that put trust and value first.</p>
+        </div>
+        <div class='grid md:grid-cols-3 gap-6'>
+            <div class='bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/10 hover:bg-white/20 transition'>
+                <div class='w-14 h-14 mb-5 bg-white/20 rounded-full flex items-center justify-center'>
+                    <svg class='w-7 h-7 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'></path>
+                    </svg>
+                </div>
+                <h3 class='text-xl font-semibold mb-2'>Community First</h3>
+                <p class='text-white/70 text-sm'>We empower local vendors and make quality goods reachable for every shopper across Kenya.</p>
+            </div>
+            <div class='bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/10 hover:bg-white/20 transition'>
+                <div class='w-14 h-14 mb-5 bg-white/20 rounded-full flex items-center justify-center'>
+                    <svg class='w-7 h-7 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'></path>
+                    </svg>
+                </div>
+                <h3 class='text-xl font-semibold mb-2'>Transparency</h3>
+                <p class='text-white/70 text-sm'>No hidden fees, no inflated prices. What you see is what you pay — honest wholesale value.</p>
+            </div>
+            <div class='bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/10 hover:bg-white/20 transition'>
+                <div class='w-14 h-14 mb-5 bg-white/20 rounded-full flex items-center justify-center'>
+                    <svg class='w-7 h-7 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M13 10V3L4 14h7v7l9-11h-7z'></path>
+                    </svg>
+                </div>
+                <h3 class='text-xl font-semibold mb-2'>Reliability</h3>
+                <p class='text-white/70 text-sm'>From secure checkout to dependable delivery, we build every feature to earn your trust.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Testimonials Section -->
+<div class='bg-white py-16 md:py-24'>
+    <div class='container mx-auto px-4'>
+        <div class='text-center mb-12'>
+            <h2 class='text-3xl md:text-4xl font-bold text-primary mb-4'>What Our Community Says</h2>
+            <p class='text-gray-600 max-w-2xl mx-auto'>Real stories from shoppers and sellers who trust Good Price every day.</p>
+        </div>
+        <div class='grid md:grid-cols-3 gap-8'>
+            <div class='bg-slate-50 rounded-2xl p-8 shadow-lg border-t-4 border-accent'>
+                <p class='text-gray-600 italic mb-6 leading-relaxed'>"Good Price helped me stock my shop at prices I couldn't find anywhere else. The wholesale minimums are fair and delivery is reliable."</p>
+                <div class='flex items-center'>
+                    <div class='w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-bold'>J</div>
+                    <div class='ml-3'>
+                        <div class='font-semibold text-primary'>James M.</div>
+                        <div class='text-sm text-accent'>Shop Owner, Nairobi</div>
+                    </div>
+                </div>
+            </div>
+            <div class='bg-slate-50 rounded-2xl p-8 shadow-lg border-t-4 border-accent'>
+                <p class='text-gray-600 italic mb-6 leading-relaxed'>"I love being able to compare stores and order bulk for my family. The process is simple and the support team is quick to respond."</p>
+                <div class='flex items-center'>
+                    <div class='w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-bold'>A</div>
+                    <div class='ml-3'>
+                        <div class='font-semibold text-primary'>Achieng O.</div>
+                        <div class='text-sm text-accent'>Smart Shopper, Kisumu</div>
+                    </div>
+                </div>
+            </div>
+            <div class='bg-slate-50 rounded-2xl p-8 shadow-lg border-t-4 border-accent'>
+                <p class='text-gray-600 italic mb-6 leading-relaxed'>"As a vendor, I finally have an online storefront that makes sense. Sales are steady and managing orders is straightforward."</p>
+                <div class='flex items-center'>
+                    <div class='w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-bold'>M</div>
+                    <div class='ml-3'>
+                        <div class='font-semibold text-primary'>Mwangi K.</div>
+                        <div class='text-sm text-accent'>Store Vendor, Mombasa</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- For Sellers Section -->
+<div class='bg-gradient-to-br from-primary to-secondary text-white py-16'>
+    <div class='container mx-auto px-4'>
+        <div class='max-w-4xl mx-auto text-center'>
+            <h2 class='text-3xl md:text-4xl font-bold mb-4'>Own a Store? Let's Grow It Together.</h2>
+            <p class='text-white/70 mb-8 max-w-2xl mx-auto'>
+                Good Price gives Kenyan vendors a powerful online storefront. Reach more buyers, manage orders, track sales, and get paid — all from one simple dashboard.
+            </p>
+            <div class='flex flex-col sm:flex-row items-center justify-center gap-4'>
+                {% if user.is_authenticated %}
+                    <a href='{% url 'stores:store-apply' %}' class='px-8 py-3 bg-accent hover:bg-accent-dark text-white font-semibold rounded-lg shadow-lg transition transform hover:-translate-y-0.5'>Apply to Sell</a>
+                {% else %}
+                    <a href='{% url 'accounts:register' %}' class='px-8 py-3 bg-accent hover:bg-accent-dark text-white font-semibold rounded-lg shadow-lg transition transform hover:-translate-y-0.5'>Register to Sell</a>
+                    <a href='{% url 'accounts:login' %}' class='px-8 py-3 bg-white text-primary font-semibold rounded-lg border border-gray-200 hover:bg-gray-50 transition'>Sign In</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Final CTA -->
+<div class='container mx-auto px-4 py-12'>
+    <div class='bg-accent rounded-2xl p-8 md:p-12 text-white text-center'>
+        <h2 class='text-2xl md:text-4xl font-bold mb-4'>Ready to Start Saving?</h2>
+        <p class='text-lg text-white/90 mb-8 max-w-2xl mx-auto'>
+            Join thousands of smart shoppers and sellers on Good Price today. Your next great deal is just a click away.
+        </p>
+        <div class='flex flex-col sm:flex-row items-center justify-center gap-4'>
+            {% if user.is_authenticated %}
+                <a href='{% url 'catalog:browse' %}' class='px-8 py-3 bg-white text-accent font-semibold rounded-lg hover:bg-gray-100 transition transform hover:-translate-y-0.5'>Browse Deals</a>
+            {% else %}
+                <a href='{% url 'accounts:register' %}' class='px-8 py-3 bg-white text-accent font-semibold rounded-lg hover:bg-gray-100 transition transform hover:-translate-y-0.5'>Create Free Account</a>
+                <a href='{% url 'accounts:login' %}' class='px-8 py-3 border-2 border-white text-white font-semibold rounded-lg hover:bg-white hover:text-accent transition transform hover:-translate-y-0.5'>Sign In</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

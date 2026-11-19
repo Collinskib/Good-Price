@@ -1,0 +1,77 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a> &rsaquo;
+  <a href="{% url 'admin:catalog_product_changelist' %}">Products</a> &rsaquo;
+  Import from JSON
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Import Products from JSON</h1>
+<p>Upload a JSON file or paste JSON text directly. You will see a confirmation screen before any products are created or updated.</p>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <fieldset class="module aligned">
+    {% if form.non_field_errors %}
+    <div class="form-row errors" style="color:#dc2626; padding:0.75rem 1rem;">
+      {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+    <div class="form-row">
+      {{ form.json_file.errors }}
+      <label for="id_json_file">{{ form.json_file.label }}:</label>
+      {{ form.json_file }}
+    </div>
+    <div class="form-row">
+      {{ form.json_text.errors }}
+      <label for="id_json_text">{{ form.json_text.label }}:</label>
+      {{ form.json_text }}
+    </div>
+  </fieldset>
+  <div class="submit-row">
+    <input type="submit" value="Preview import" class="default">
+    <a href="{% url 'admin:catalog_product_changelist' %}" class="button cancel-link" style="margin-left:0.5rem;">Cancel</a>
+  </div>
+</form>
+<div class="module" style="margin-top:2rem;">
+  <h2>Expected JSON format</h2>
+  <div style="padding: 1rem;">
+    <pre style="background:#f8fafc; padding:1rem; border-radius:.5rem; overflow:auto;">
+{
+  "products": [
+    {
+      "id": 123,
+      "store": "store-slug",
+      "category": "category-slug",
+      "name": "Product name",
+      "slug": "product-name",
+      "description": "...",
+      "key_features": ["Feature 1", "Feature 2"],
+      "retail_price": "100.00",
+      "wholesale_price": "80.00",
+      "initial_buying_price": "60.00",
+      "stock_quantity": 50,
+      "minimum_order_quantity": 1,
+      "wholesale_minimum_quantity": 10,
+      "always_in_stock": false,
+      "is_on_offer": false,
+      "is_active": true,
+      "replace_variants": false,
+      "replace_images": false,
+      "variants": [
+        {"name": "Large", "sku": "L-001", "size": "L", "price_override": "110.00", "stock_quantity": 20}
+      ],
+      "images": [
+        {"image": "https://...", "alt_text": "...", "is_primary": true, "display_order": 0}
+      ]
+    }
+  ]
+}
+    </pre>
+    <p>Existing products are matched by <code>id</code> or by <code>store</code> + <code>slug</code>. Unmatched products are listed as new products.</p>
+  </div>
+</div>
+{% endblock %}
