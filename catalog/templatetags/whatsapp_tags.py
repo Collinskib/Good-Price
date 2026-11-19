@@ -7,7 +7,7 @@ from django.urls import reverse
 
 register = template.Library()
 
-DEFAULT_WHATSAPP_NUMBER = '254728288643'
+DEFAULT_WHATSAPP_NUMBER = '254713964744'
 
 
 def _build_whatsapp_url(message, phone_number=None):

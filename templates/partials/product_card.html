@@ -104,6 +104,7 @@
                                   added = true;
                                   $store.cart.count = data.cart_count !== undefined ? data.cart_count : ($store.cart.count + 1);
                                   $store.cart.saveCart();
+                                  document.dispatchEvent(new CustomEvent('cart:added', { detail: { el: $el } }));
                                   setTimeout(() => added = false, 2000);
                               } else {
                                   error = data.error || data.detail || 'Failed to add to cart';

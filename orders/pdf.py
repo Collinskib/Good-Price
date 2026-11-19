@@ -268,11 +268,11 @@ def build_order_pdf(lines, total, order=None):
     story.append(Spacer(1, 10 * mm))
     if order is not None:
         footer_note = (
-            'Geopa Phone accessories Kenya &bull; WhatsApp +254 728 288 643'
+            'Geopa Phone accessories Kenya &bull; WhatsApp +254 713 964 744'
         )
     else:
         footer_note = (
-            'Geopa Phone accessories Kenya &bull; WhatsApp +254 728 288 643<br/>'
+            'Geopa Phone accessories Kenya &bull; WhatsApp +254 713 964 744<br/>'
             'This is an order request summary — final prices and availability '
             'are confirmed by the seller.'
         )

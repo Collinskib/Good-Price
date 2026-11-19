@@ -32,27 +32,27 @@
 </style>
 
 <!-- Hero -->
-<section class="hero-pattern relative text-secondary overflow-hidden">
+<section class="hero-pattern hero-gradient relative text-secondary overflow-hidden">
   <div class="container mx-auto px-4 py-6 md:py-10">
     <div class="grid hero2col:grid-cols-12 gap-8 md:gap-10 items-center h-full">
       <div class="hero2col:col-span-5 text-center hero2col:text-left">
-        <p class="text-primary font-bold tracking-widest uppercase mb-2 text-xs md:text-sm">Premium Quality Accessories</p>
-        <h1 class="text-2xl md:text-4xl font-extrabold leading-tight mb-3">
+        <p class="hero-fade text-primary font-bold tracking-widest uppercase mb-2 text-xs md:text-sm" style="--hero-delay: 80ms">Premium Quality Accessories</p>
+        <h1 class="hero-headline text-2xl md:text-4xl font-extrabold leading-tight mb-3">
           Shop Smart,<br>
           <span class="text-primary">Save More</span>
         </h1>
-        <p class="text-gray-600 text-sm md:text-base mb-5">Top Quality Products | Affordable Prices | Trusted by Thousands</p>
-        <a href="{% url 'catalog:browse' %}" class="inline-flex items-center gap-2 bg-secondary hover:bg-secondary-light text-white font-bold py-2.5 px-6 rounded-full transition shadow-lg text-sm">
+        <p class="hero-fade text-gray-600 text-sm md:text-base mb-5" style="--hero-delay: 480ms">Top Quality Products | Affordable Prices | Trusted by Thousands</p>
+        <a href="{% url 'catalog:browse' %}" class="hero-fade btn-cta inline-flex items-center gap-2 bg-secondary hover:bg-secondary-light text-white font-bold py-2.5 px-6 rounded-full transition shadow-lg text-sm" style="--hero-delay: 620ms">
           Shop Now
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
           </svg>
         </a>
       </div>
-      <div class="hero2col:col-span-7 overflow-hidden">
-        <picture>
+      <div class="hero2col:col-span-7 overflow-hidden hero-fade" style="--hero-delay: 260ms">
+        <picture data-parallax>
           <source srcset="/media/gp2.webp" type="image/webp">
-          <img src="/media/gp2.png" alt="Geopa Phone accessories Kenya" class="hero-mask w-full h-auto hero2col:max-h-80 hero2col:object-contain" width="943" height="404" fetchpriority="high" decoding="async">
+          <img src="/media/gp2.png" alt="Geopa Phone accessories Kenya" class="hero-mask hero-float w-full h-auto hero2col:max-h-80 hero2col:object-contain" width="943" height="404" fetchpriority="high" decoding="async">
         </picture>
       </div>
     </div>
@@ -66,9 +66,9 @@
 <section class="py-6 md:py-8 bg-transparent">
   <div class="container mx-auto px-4">
     <div class="text-center mb-6">
-      <h2 class="text-xl md:text-2xl font-bold text-secondary inline-block tracking-widest uppercase border-b-4 border-accent pb-2">Shop By Category</h2>
+      <h2 class="text-xl md:text-2xl font-bold text-secondary inline-block tracking-widest uppercase border-b-4 border-accent pb-2" data-reveal>Shop By Category</h2>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4" data-reveal-group>
       {% for category in categories %}
         <a href="{% url 'catalog:category' category.slug %}" class="category-card relative block overflow-hidden rounded-xl h-36 md:h-44 shadow-sm group">
           {% if category.image or category.image_file %}
@@ -92,11 +92,11 @@
 <!-- All Products -->
 <section class="py-12 md:py-16 bg-transparent">
   <div class="container mx-auto px-4">
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex items-center justify-between mb-8" data-reveal>
       <h2 class="text-xl md:text-2xl font-bold text-secondary tracking-widest uppercase">All Products</h2>
     </div>
     {% if products %}
-      <div id="all-products-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      <div id="all-products-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4" data-reveal-group>
         {% for product in products %}
           {% include 'partials/product_card.html' with reveal_index=forloop.counter0 %}
         {% endfor %}

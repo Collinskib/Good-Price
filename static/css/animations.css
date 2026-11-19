@@ -1,0 +1,340 @@
+/* Site-wide animation layer.
+   Everything here is decorative: content is fully visible without JS and
+   nothing animates under prefers-reduced-motion. Elements are only hidden
+   pre-reveal when <html> has the .js-anim class, which animations.js adds
+   synchronously in <head>, so non-JS users are unaffected. */
+
+/* ---------- Page transitions (cross-document, Chromium) ---------- */
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: vt-fade-out 160ms ease-out both;
+}
+
+::view-transition-new(root) {
+  animation: vt-fade-in 220ms ease-out both;
+}
+
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes vt-fade-in {
+  from { opacity: 0; }
+}
+
+/* ---------- Scroll reveals ---------- */
+
+.js-anim [data-reveal],
+.js-anim [data-reveal-item] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.js-anim [data-reveal].is-revealed,
+.js-anim [data-reveal-item].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Hero ---------- */
+
+@keyframes heroWordIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em) rotate(2.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+.js-anim .hero-word {
+  display: inline-block;
+  opacity: 0;
+}
+
+.js-anim .hero-word.is-in {
+  animation: heroWordIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--word-delay, 0ms);
+}
+
+.js-anim .hero-fade {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--hero-delay, 0ms);
+}
+
+.js-anim .hero-fade.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+.hero-float {
+  animation: heroFloat 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+[data-parallax] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+  will-change: transform;
+}
+
+picture[data-parallax] {
+  display: block;
+}
+
+@keyframes heroGradientDrift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(4%, -3%) scale(1.08); }
+  100% { transform: translate(-3%, 2%) scale(1.04); }
+}
+
+.hero-gradient::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(ellipse 55% 60% at 78% 30%, rgba(16, 185, 129, 0.16), transparent 65%),
+    radial-gradient(ellipse 45% 55% at 15% 80%, rgba(74, 222, 128, 0.12), transparent 60%);
+  animation: heroGradientDrift 14s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-gradient > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- CTA ---------- */
+
+.btn-cta {
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.btn-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -8px rgba(6, 78, 59, 0.45);
+}
+
+.btn-cta:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.btn-cta svg {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btn-cta:hover svg {
+  transform: translateX(3px);
+}
+
+/* ---------- Cart feedback ---------- */
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes toastFadeOut {
+  to {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-8px) scale(0.97);
+  }
+}
+
+.cart-toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.1rem;
+  border-radius: 9999px;
+  background: #064e3b;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 12px 28px -8px rgba(6, 78, 59, 0.5);
+  animation: toastSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cart-toast.is-leaving {
+  animation: toastFadeOut 0.3s ease both;
+}
+
+.fly-to-cart-img {
+  position: fixed;
+  z-index: 95;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  pointer-events: none;
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes cartBump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+.cart-bump {
+  animation: cartBump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ---------- Cart page rows ---------- */
+
+.cart-item {
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    max-height 0.4s ease,
+    padding 0.4s ease,
+    margin 0.4s ease;
+  max-height: 300px;
+  overflow: hidden;
+}
+
+.cart-item--removing {
+  opacity: 0;
+  transform: translateX(-24px);
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-bottom-width: 0;
+}
+
+@keyframes qtyPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+.qty-pop {
+  display: inline-block;
+  animation: qtyPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ---------- WhatsApp support button ---------- */
+
+.wa-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 4.5rem;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 9999px;
+  background: #10b981;
+  color: #fff;
+  box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.55);
+  animation: waFloat 4s ease-in-out infinite;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+}
+
+@keyframes waFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.wa-fab:hover {
+  transform: translateY(-3px) scale(1.08);
+  background: #059669;
+  box-shadow: 0 14px 30px -6px rgba(16, 185, 129, 0.65);
+  animation-play-state: paused;
+}
+
+.wa-fab:active {
+  transform: scale(0.95);
+}
+
+.wa-fab svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* Footer WhatsApp button polish */
+.btn-whatsapp {
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease,
+    background-color 0.2s ease;
+}
+
+.btn-whatsapp:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgba(16, 185, 129, 0.5);
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .js-anim [data-reveal],
+  .js-anim [data-reveal-item],
+  .js-anim .hero-word,
+  .js-anim .hero-fade {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .hero-float,
+  .hero-gradient::before,
+  .wa-fab,
+  .cart-bump,
+  .qty-pop {
+    animation: none !important;
+  }
+
+  [data-parallax] {
+    transform: none !important;
+  }
+
+  .cart-toast,
+  .cart-toast.is-leaving {
+    animation: none !important;
+    opacity: 1;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}

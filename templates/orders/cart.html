@@ -49,8 +49,8 @@
                             
                             <div class="space-y-4">
                                 {% for item in store_group.items %}
-                                    <div class="flex flex-col sm:flex-row sm:items-start gap-4 pb-4 border-b last:border-0 transition"
-                                         :class="selected ? 'opacity-100' : 'opacity-50 bg-gray-50'"
+                                    <div class="cart-item flex flex-col sm:flex-row sm:items-start gap-4 pb-4 border-b last:border-0 transition"
+                                         :class="[selected ? 'opacity-100' : 'opacity-50 bg-gray-50', { 'cart-item--removing': removed }]"
                                          x-data="{
                                              quantity: {{ item.quantity }},
                                              itemId: {{ item.id }},
@@ -65,6 +65,11 @@
                                                  if (newQuantity < this.minQuantity || newQuantity > this.maxStock) return;
                                                  const prevQuantity = this.quantity;
                                                  this.quantity = newQuantity;
+                                                 if (this.$refs.qty) {
+                                                     this.$refs.qty.classList.remove('qty-pop');
+                                                     void this.$refs.qty.offsetWidth;
+                                                     this.$refs.qty.classList.add('qty-pop');
+                                                 }
                                                  this.error = null;
                                                  try {
                                                      const body = new URLSearchParams();
@@ -203,7 +208,7 @@
                                                     </svg>
                                                 </button>
 
-                                                <span class="w-12 text-center font-medium" x-text="quantity">{{ item.quantity }}</span>
+                                                <span class="w-12 text-center font-medium" x-text="quantity" x-ref="qty">{{ item.quantity }}</span>
 
                                                 <button @click="if (quantity < maxStock) setQuantity(quantity + 1)"
                                                         :disabled="loading || quantity >= maxStock"
