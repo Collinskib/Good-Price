@@ -1,4 +1,4 @@
-const CACHE_NAME = 'good-price-v1';
+const CACHE_NAME = 'good-price-v2';
 const OFFLINE_URL = '/';
 
 self.addEventListener('install', (event) => {
@@ -9,7 +9,7 @@ self.addEventListener('install', (event) => {
                 '/static/manifest.json',
                 '/static/images/icons/icon-192x192.png',
                 '/static/images/icons/icon-512x512.png',
-                '/static/images/logo.jpeg'
+                '/static/images/logo.png'
             ]);
         }).catch(() => {
             // Ignore individual cache failures so the service worker still installs.

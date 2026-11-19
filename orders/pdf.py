@@ -150,7 +150,7 @@ def build_order_pdf(lines, total, order=None):
     story = []
 
     # Brand header band
-    logo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'logo.jpeg')
+    logo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'logo.png')
     logo = _scaled_image(logo_path, 14 * mm, 14 * mm)
     brand_block = [
         Paragraph(

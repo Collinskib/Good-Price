@@ -21,13 +21,13 @@
     <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
     <meta property="og:title" content="{% block og_title %}Geopa Phone accessories Kenya — Wholesale Deals You Can Trust{% endblock %}">
     <meta property="og:description" content="{% block og_description %}Shop Geopa Phone accessories Kenya for quality products at wholesale prices. Discover trusted stores, unbeatable deals, and fast delivery across Kenya.{% endblock %}">
-    <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.jpeg' %}{% endblock %}">
+    <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.png' %}{% endblock %}">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="{% block twitter_card %}summary_large_image{% endblock %}">
     <meta name="twitter:title" content="{% block twitter_title %}Geopa Phone accessories Kenya — Wholesale Deals You Can Trust{% endblock %}">
     <meta name="twitter:description" content="{% block twitter_description %}Shop Geopa Phone accessories Kenya for quality products at wholesale prices. Discover trusted stores, unbeatable deals, and fast delivery across Kenya.{% endblock %}">
-    <meta name="twitter:image" content="{% block twitter_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.jpeg' %}{% endblock %}">
+    <meta name="twitter:image" content="{% block twitter_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.png' %}{% endblock %}">
 
     <!-- PWA / Progressive Web App -->
     <link rel="manifest" href="{% static 'manifest.json' %}">
@@ -38,7 +38,7 @@
     <link rel="apple-touch-icon" href="{% static 'images/icons/icon-180x180.png' %}">
 
     <!-- Favicon / Site Logo -->
-    <link rel="icon" type="image/jpeg" href="{% static 'images/logo.jpeg' %}">
+    <link rel="icon" type="image/png" href="{% static 'images/icons/icon-192x192.png' %}">
 
     <!-- Preconnect to CDNs used by this page -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -205,7 +205,7 @@
             <div class="flex items-center justify-between h-16">
                 <!-- Logo -->
                 <a href="{% url 'home' %}" class="flex items-center space-x-3">
-                    <img src="{% static 'images/logo.jpeg' %}" alt="Geopa Phone accessories Kenya" class="h-10 w-auto">
+                    <img src="{% static 'images/logo.png' %}" alt="Geopa Phone accessories Kenya" class="h-10 w-auto">
                     <span class="sm:hidden text-base font-bold text-primary leading-none">GEOPA <span class="text-secondary">PHONE ACCESSORIES</span></span>
                     <span class="hidden sm:inline text-xl font-bold text-primary leading-none">GEOPA PHONE <span class="text-secondary">ACCESSORIES KENYA</span></span>
                 </a>
@@ -501,7 +501,7 @@
                 <!-- Brand -->
                 <div class="lg:col-span-1">
                     <a href="{% url 'home' %}" class="inline-flex items-center space-x-3 mb-4">
-                        <img src="{% static 'images/logo.jpeg' %}" alt="Geopa Phone accessories Kenya" class="h-10 w-auto">
+                        <img src="{% static 'images/logo.png' %}" alt="Geopa Phone accessories Kenya" class="h-10 w-auto">
                         <span class="text-xl font-bold">Geopa Phone accessories Kenya</span>
                     </a>
                     <p class="text-secondary/70 text-sm leading-relaxed">
@@ -734,7 +734,7 @@
           "@type": "Organization",
           "name": "Geopa Phone accessories Kenya",
           "url": "{{ request.scheme }}://{{ request.get_host }}{% url 'home' %}",
-          "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.jpeg' %}",
+          "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.png' %}",
           "description": "Kenya's wholesale marketplace for quality products at honest prices. Connect with trusted stores and shop deals you can afford.",
           "sameAs": []
         },
