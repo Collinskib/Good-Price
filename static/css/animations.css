@@ -45,6 +45,35 @@
   transform: translateY(0);
 }
 
+/* Directional reveal variants */
+.js-anim [data-reveal="left"] {
+  transform: translateX(-32px);
+}
+
+.js-anim [data-reveal="right"] {
+  transform: translateX(32px);
+}
+
+.js-anim [data-reveal="scale"] {
+  transform: scale(0.94);
+}
+
+.js-anim [data-reveal="left"].is-revealed,
+.js-anim [data-reveal="right"].is-revealed,
+.js-anim [data-reveal="scale"].is-revealed {
+  transform: none;
+}
+
+/* ---------- Sticky header ---------- */
+
+header {
+  transition: box-shadow 0.25s ease;
+}
+
+.header-scrolled {
+  box-shadow: 0 8px 24px -10px rgba(6, 78, 59, 0.18);
+}
+
 /* ---------- Hero ---------- */
 
 @keyframes heroWordIn {
@@ -321,6 +350,10 @@ picture[data-parallax] {
   .cart-bump,
   .qty-pop {
     animation: none !important;
+  }
+
+  .header-scrolled {
+    transition: none;
   }
 
   [data-parallax] {

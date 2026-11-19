@@ -53,6 +53,11 @@
 
     <!-- Alpine.js -->
     <script defer src="{% static 'js/alpine.min.js' %}"></script>
+
+    <!-- GSAP + ScrollTrigger (CDN) — animations.js upgrades to these when
+         present and falls back to its own implementation when not -->
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
     <script defer src="{% static 'js/animations.js' %}"></script>
 
     <style>[x-cloak] { display: none !important; }
@@ -492,7 +497,7 @@
     <!-- Footer -->
     <footer class="text-secondary mt-auto rounded-t-3xl" style="background: linear-gradient(135deg, #A9CFA8 0%, #C9E4C8 55%, #E1EFE0 100%);">
         <div class="container mx-auto px-4 py-10">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10" data-reveal-group>
                 <!-- Brand -->
                 <div class="lg:col-span-1">
                     <a href="{% url 'home' %}" class="inline-flex items-center space-x-3 mb-4">

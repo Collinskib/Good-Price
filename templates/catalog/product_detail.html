@@ -104,7 +104,7 @@
     <div class="container mx-auto px-4 py-8">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <!-- Image Gallery -->
-            <div x-data="{ 
+            <div data-reveal="scale" x-data="{
                 currentImage: 0,
                 images: [{% for image in product.images.all %}'{{ image.display_url }}'{% if not forloop.last %},{% endif %}{% endfor %}]
             }">
@@ -146,7 +146,7 @@
             </div>
             
             <!-- Product Info -->
-            <div x-data="{
+            <div data-reveal="right" x-data="{
                 purchaseType: '{{ default_purchase_type }}',
                 retailPrice: '{{ product.retail_price|default:product.base_price }}',
                 wholesalePrice: '{{ product.wholesale_price|default:product.base_price }}',
@@ -413,7 +413,7 @@
                 </div>
                 
                 <!-- Description -->
-                <div class="mt-8">
+                <div class="mt-8" data-reveal>
                     <h3 class="text-lg font-medium text-gray-900 mb-2">Description</h3>
                     <p class="text-gray-600">{{ product.description|default:"No description available." }}</p>
                 </div>

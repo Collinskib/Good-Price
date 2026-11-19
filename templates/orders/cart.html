@@ -39,7 +39,7 @@
                     </div>
 
                     {% for store_group in items_by_store %}
-                        <div class="bg-white rounded-lg shadow p-6">
+                        <div class="bg-white rounded-lg shadow p-6" data-reveal>
                             <div class="flex items-center justify-between mb-4">
                                 <h2 class="text-lg font-semibold text-gray-900">{{ store_group.store.name }}</h2>
                                 <a href="{% url 'catalog:store_profile' store_group.store.slug %}" class="text-sm text-primary hover:text-primary-dark">

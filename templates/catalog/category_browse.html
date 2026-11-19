@@ -53,7 +53,7 @@
     <div class="container mx-auto px-4 py-8" x-data="{ loading: false, error: null }">
         <div class="flex flex-col lg:flex-row gap-8">
             <!-- Sidebar Filters -->
-            <aside class="lg:w-64 flex-shrink-0 lg:sticky lg:top-8 lg:self-start">
+            <aside class="lg:w-64 flex-shrink-0 lg:sticky lg:top-8 lg:self-start" data-reveal="left">
                 <div class="bg-white rounded-lg shadow p-6">
                     <h2 class="text-lg font-semibold mb-4">Filters</h2>
                     
@@ -181,7 +181,7 @@
             <!-- Product Grid -->
             <main class="flex-1">
                 <div class="mb-6">
-                    <h1 class="text-2xl font-bold text-gray-900">
+                    <h1 class="text-2xl font-bold text-gray-900" data-reveal>
                         {% if category %}{{ category.name }}{% else %}All Products{% endif %}
                     </h1>
                     <p class="text-sm text-gray-600 mt-1">

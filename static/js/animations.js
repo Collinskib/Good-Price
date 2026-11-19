@@ -7,6 +7,13 @@
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function reduced() { return reducedMotion.matches; }
 
+  // GSAP + ScrollTrigger upgrade path. When the CDN scripts are absent or
+  // blocked, every feature below falls back to the CSS/WAAPI implementation.
+  var hasGsap = !!(window.gsap && window.ScrollTrigger);
+  if (hasGsap) {
+    gsap.registerPlugin(window.ScrollTrigger);
+  }
+
   /* ---------- Scroll reveals ---------- */
 
   var revealObserver = new IntersectionObserver(function (entries) {
@@ -86,16 +93,44 @@
 
   function runHeroEntrance() {
     var headline = document.querySelector('.hero-headline');
-    if (headline && !reduced()) {
-      splitWords(headline, { n: 0 });
-      requestAnimationFrame(function () {
-        headline.querySelectorAll('.hero-word').forEach(function (w) {
-          w.classList.add('is-in');
-        });
+    if (!headline) {
+      document.querySelectorAll('.hero-fade').forEach(function (el) {
+        el.classList.add('is-in');
       });
-    } else if (headline) {
-      // Reduced motion: leave words unsplit, everything visible by default.
+      return;
     }
+
+    if (reduced()) return; // everything stays visible by default
+
+    if (hasGsap) {
+      splitWords(headline, { n: 0 });
+      var words = headline.querySelectorAll('.hero-word');
+      var fades = document.querySelectorAll('.hero-fade');
+      var tl = gsap.timeline();
+      gsap.set(words, { y: '0.55em', rotation: 2.5 });
+      tl.to(words, {
+        opacity: 1, y: 0, rotation: 0,
+        duration: 0.6,
+        ease: 'power3.out',
+        stagger: 0.07
+      });
+      fades.forEach(function (el) {
+        var delay = (parseFloat(el.style.getPropertyValue('--hero-delay')) || 0) / 1000;
+        tl.fromTo(el,
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out',
+            onComplete: function () { el.classList.add('is-in'); } },
+          delay);
+      });
+      return;
+    }
+
+    splitWords(headline, { n: 0 });
+    requestAnimationFrame(function () {
+      headline.querySelectorAll('.hero-word').forEach(function (w) {
+        w.classList.add('is-in');
+      });
+    });
     document.querySelectorAll('.hero-fade').forEach(function (el) {
       requestAnimationFrame(function () { el.classList.add('is-in'); });
     });
@@ -129,6 +164,23 @@
   function initParallax() {
     parallaxEls = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
     if (!parallaxEls.length || reduced()) return;
+
+    if (hasGsap) {
+      parallaxEls.forEach(function (el) {
+        gsap.fromTo(el, { y: 20 }, {
+          y: -20,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: 0.6
+          }
+        });
+      });
+      return;
+    }
+
     window.addEventListener('scroll', queueParallax, { passive: true });
     updateParallax();
   }
@@ -203,6 +255,58 @@
     var img = card ? card.querySelector('img.product-card-image') : null;
     flyToCart(img);
     showToast('Added to cart');
+  });
+
+  /* ---------- Sticky header shrink ---------- */
+
+  var headerEl = document.querySelector('header');
+  var headerQueued = false;
+  function updateHeader() {
+    headerQueued = false;
+    if (headerEl) headerEl.classList.toggle('header-scrolled', window.scrollY > 24);
+  }
+  if (headerEl) {
+    window.addEventListener('scroll', function () {
+      if (!headerQueued) {
+        headerQueued = true;
+        requestAnimationFrame(updateHeader);
+      }
+    }, { passive: true });
+  }
+
+  /* ---------- Count-up numbers ---------- */
+
+  var countObserver = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      countObserver.unobserve(entry.target);
+      var el = entry.target;
+      var m = el.textContent.trim().match(/^(\d+)(.*)$/);
+      if (!m) return;
+      var target = parseInt(m[1], 10);
+      var suffix = m[2] || '';
+      if (reduced()) { el.textContent = target + suffix; return; }
+      var state = { val: 0 };
+      var render = function () { el.textContent = Math.round(state.val) + suffix; };
+      if (hasGsap) {
+        gsap.to(state, { val: target, duration: 1.1, ease: 'power2.out', onUpdate: render });
+      } else {
+        var start = null;
+        var dur = 900;
+        var step = function (ts) {
+          if (!start) start = ts;
+          var p = Math.min((ts - start) / dur, 1);
+          state.val = target * (1 - Math.pow(1 - p, 3));
+          render();
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  document.querySelectorAll('[data-count-up]').forEach(function (el) {
+    countObserver.observe(el);
   });
 
   /* ---------- Init ---------- */

@@ -7,7 +7,7 @@
 <div class="min-h-[calc(100vh-16rem)] bg-gray-50"
      x-data="{}"
      x-init="$store.paymentMethod = '{{ order.payment_method|default:'mock' }}'">
-    <div class="container mx-auto px-4 py-8">
+    <div class="container mx-auto px-4 py-8" data-reveal>
         <!-- Checkout Progress -->
         <div class="flex items-center justify-center mb-8">
             <div class="flex items-center">
