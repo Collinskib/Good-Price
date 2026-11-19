@@ -106,7 +106,7 @@
             <!-- Image Gallery -->
             <div x-data="{ 
                 currentImage: 0,
-                images: [{% for image in product.images.all %}'{{ image.image }}'{% if not forloop.last %},{% endif %}{% endfor %}]
+                images: [{% for image in product.images.all %}'{{ image.display_url }}'{% if not forloop.last %},{% endif %}{% endfor %}]
             }">
                 <!-- Main Image -->
                 <div class="relative bg-white rounded-lg overflow-hidden aspect-square">

@@ -552,7 +552,15 @@ class ProductImage(models.Model):
     
     def __str__(self):
         return f"Image for {self.product.name}"
-    
+
+    @property
+    def display_url(self):
+        """Web-sized image URL — the generated thumbnail when available,
+        otherwise the full image. Use everywhere images render on pages."""
+        if self.thumbnail:
+            return self.thumbnail.url
+        return self.image
+
     def save(self, *args, **kwargs):
         # If this is being set as primary, unset others
         if self.is_primary:

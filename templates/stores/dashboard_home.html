@@ -37,7 +37,7 @@
                             </div>
                             <div class="h-40 bg-gray-200 overflow-hidden">
                                 {% if product.images.first %}
-                                    <img src="{{ product.images.first.image }}" alt="{{ product.images.first.alt_text|default:product.name }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                                    <img src="{{ product.images.first.display_url }}" alt="{{ product.images.first.alt_text|default:product.name }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                                 {% else %}
                                     <div class="w-full h-full flex items-center justify-center bg-gray-300">
                                         <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

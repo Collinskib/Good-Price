@@ -14,12 +14,15 @@ register_heif_opener()
 HEIF_EXTENSIONS = {'.heic', '.heif', '.heics', '.heifs'}
 
 
-def process_uploaded_image(image_file):
+def process_uploaded_image(image_file, max_side=2400):
     """
     Process an uploaded image:
+    - Images larger than `max_side` px on the longest edge are downscaled.
     - HEIC/HEIF files are converted to JPEG for web compatibility.
     - JPEG files are re-saved with compression (quality 85).
-    - PNG files are saved with maximum compression.
+    - PNG files without transparency are converted to JPEG — PNG is the
+      wrong format for photos and produces multi-MB files.
+    - PNG files with transparency keep their format.
 
     Returns a ContentFile that can be assigned back to an ImageField.
     If processing fails, the original file is returned unchanged.
@@ -36,15 +39,26 @@ def process_uploaded_image(image_file):
         image = Image.open(io.BytesIO(content))
         image = ImageOps.exif_transpose(image)
 
+        if max(image.size) > max_side:
+            image.thumbnail((max_side, max_side), Image.LANCZOS)
+
         output = io.BytesIO()
 
-        if ext in HEIF_EXTENSIONS:
+        has_alpha = (
+            image.mode in ('RGBA', 'LA')
+            or (image.mode == 'P' and 'transparency' in image.info)
+        )
+
+        if ext == '.png' and has_alpha:
+            new_name = original_name
+            image.save(output, format='PNG', optimize=True, compress_level=9)
+        elif ext == '.png':
+            new_name = _replace_extension(original_name, '.jpg')
+            image.convert('RGB').save(output, format='JPEG', quality=85, optimize=True, progressive=True)
+        elif ext in HEIF_EXTENSIONS:
             rgb_image = image.convert('RGB')
             new_name = _replace_extension(original_name, '.jpg')
             rgb_image.save(output, format='JPEG', quality=85, optimize=True, progressive=True)
-        elif ext == '.png':
-            new_name = original_name
-            image.save(output, format='PNG', optimize=True, compress_level=9)
         elif ext in ('.jpg', '.jpeg'):
             new_name = original_name
             rgb_image = image.convert('RGB')

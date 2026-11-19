@@ -53,7 +53,7 @@
                                         <div class="flex items-start space-x-4 pb-4 border-b last:border-0">
                                             <div class="w-16 h-16 bg-gray-200 rounded flex-shrink-0">
                                                 {% if item.product.images.exists %}
-                                                    <img src="{{ item.product.images.first.image }}" alt="{{ item.product_name }}" class="w-full h-full object-cover rounded" loading="lazy">
+                                                    <img src="{{ item.product.images.first.display_url }}" alt="{{ item.product_name }}" class="w-full h-full object-cover rounded" loading="lazy">
                                                 {% else %}
                                                     <div class="w-full h-full flex items-center justify-center">
                                                         <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

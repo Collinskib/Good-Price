@@ -7,7 +7,7 @@
     <a href="{% url 'catalog:product_detail' product.store.slug product.slug %}" class="product-card-image-wrapper block relative aspect-[4/3] bg-gray-50 rounded-t-2xl border-b border-gray-100 overflow-hidden flex items-center justify-center">
         {% if product.images.exists %}
             {% with product.images.first as image %}
-                <img src="{% if image.thumbnail %}{{ image.thumbnail.url }}{% else %}{{ image.image }}{% endif %}"
+                <img src="{{ image.display_url }}"
                      alt="{{ image.alt_text|default:product.name }}"
                      class="product-card-image w-full h-full object-cover"
                      loading="lazy"

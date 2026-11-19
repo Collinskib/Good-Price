@@ -204,9 +204,9 @@ class CartItem(models.Model):
     def get_image(self):
         primary = self.product.images.filter(is_primary=True).first()
         if primary:
-            return primary.image
+            return primary.display_url
         first = self.product.images.first()
-        return first.image if first else None
+        return first.display_url if first else None
 
 
 class Order(models.Model):
@@ -457,9 +457,9 @@ class OrderItem(models.Model):
     def get_image(self):
         primary = self.product.images.filter(is_primary=True).first()
         if primary:
-            return primary.image
+            return primary.display_url
         first = self.product.images.first()
-        return first.image if first else None
+        return first.display_url if first else None
 
     def get_full_product_name(self):
         if self.variant_name:
