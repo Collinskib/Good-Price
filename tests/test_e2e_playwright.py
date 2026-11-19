@@ -1,5 +1,8 @@
 import pytest
 from django.urls import reverse
+
+pytest.importorskip("playwright", reason="e2e tests require playwright + browser binaries")
+
 from playwright.sync_api import sync_playwright
 
 
