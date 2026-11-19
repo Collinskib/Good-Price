@@ -151,6 +151,29 @@ def _get_bg_session():
     return _bg_session
 
 
+def fetch_remote_image(url, max_bytes=15 * 1024 * 1024, timeout=15):
+    """
+    Download a remote image URL (used by CSV-imported product images that
+    live in the `image` URL field rather than `image_file`). Returns a
+    ContentFile, or None on failure.
+    """
+    if not url or not url.lower().startswith(('http://', 'https://')):
+        return None
+    try:
+        from urllib.request import Request, urlopen
+
+        request = Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urlopen(request, timeout=timeout) as response:
+            data = response.read(max_bytes + 1)
+        if not data or len(data) > max_bytes:
+            return None
+        name = Path(url.split('?')[0]).name or 'image.jpg'
+        return ContentFile(data, name=name)
+    except Exception as exc:
+        logger.warning("Could not fetch remote image %s: %s", url, exc)
+        return None
+
+
 def remove_background(image_file):
     """
     Remove the background from an image by running the u2netp saliency

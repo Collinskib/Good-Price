@@ -160,7 +160,7 @@ class ProductAdmin(admin.ModelAdmin):
     primary_image_tag.short_description = 'Image'
 
     def remove_bg_button(self, obj):
-        if not obj.images.exclude(image_file='').exists():
+        if not obj.images.exclude(image_file='', image='').exists():
             return '-'
         url = reverse('admin:catalog_product_remove_bg', args=[obj.pk])
         return format_html(
@@ -175,27 +175,34 @@ class ProductAdmin(admin.ModelAdmin):
     def remove_bg_view(self, request, product_id):
         from PIL import Image as PILImage
 
-        from good_price.image_utils import make_thumbnail, remove_background
+        from good_price.image_utils import fetch_remote_image, make_thumbnail, remove_background
 
         product = get_object_or_404(Product, pk=product_id)
-        images = list(product.images.exclude(image_file=''))
+        images = list(product.images.exclude(image_file='', image=''))
 
         if not images:
-            self.message_user(request, 'This product has no uploaded images to process.', messages.WARNING)
+            self.message_user(request, 'This product has no images to process.', messages.WARNING)
         else:
             processed = skipped = failed = 0
             for image in images:
+                # CSV-imported products keep only a remote `image` URL — fetch
+                # it so it can be processed and re-hosted as an uploaded file.
+                source = image.image_file or fetch_remote_image(image.image)
+                if source is None:
+                    failed += 1
+                    continue
+
                 # Skip images that already have real transparency — they are
                 # already cut out and reprocessing would just waste CPU.
                 try:
-                    with PILImage.open(image.image_file) as pil_img:
+                    with PILImage.open(source) as pil_img:
                         if 'A' in pil_img.getbands() and pil_img.getextrema()[-1][0] < 250:
                             skipped += 1
                             continue
                 except Exception:
                     pass
 
-                result = remove_background(image.image_file)
+                result = remove_background(source)
                 if not result:
                     failed += 1
                     continue
