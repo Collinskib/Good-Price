@@ -121,7 +121,7 @@ class ProductAdmin(admin.ModelAdmin):
     actions = ['delete_selected', 'export_products_as_json']
     fieldsets = [
         (None, {'fields': ['store', 'category', 'name', 'slug', 'description']}),
-        ('Pricing & Stock', {'fields': ['initial_buying_price', 'wholesale_price', 'stock_quantity', 'wholesale_minimum_quantity', 'always_in_stock', 'is_on_offer', 'is_active']}),
+        ('Pricing & Stock', {'fields': ['retail_price', 'initial_buying_price', 'wholesale_price', 'stock_quantity', 'wholesale_minimum_quantity', 'always_in_stock', 'is_on_offer', 'is_active']}),
         ('Timestamps', {'fields': ['created_at', 'updated_at'], 'classes': ['collapse']}),
     ]
     readonly_fields = ['created_at', 'updated_at']

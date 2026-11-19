@@ -265,6 +265,13 @@ class Product(models.Model):
     def __str__(self):
         return f"{self.name} ({self.store.name})"
     
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.retail_price is None and self.base_price is None:
+            raise ValidationError(
+                {'retail_price': 'A retail price is required.'}
+            )
+    
     def save(self, *args, **kwargs):
         # Auto-generate slug from name if not provided
         if not self.slug:
