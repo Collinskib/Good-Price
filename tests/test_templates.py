@@ -302,7 +302,8 @@ class TemplatePartialTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Test Product')
-        self.assertContains(response, 'Test Store')
+        # Single-shop operation: the card shows the category, not the store name
+        self.assertContains(response, 'Test Category')
         self.assertContains(response, 'KES 100')
     
     def test_status_badge_partial_shows_correct_status(self):

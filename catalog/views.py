@@ -929,8 +929,12 @@ def home(request):
         # Fallback to manually-curated promo banners
         promo_banners = list(PromoBanner.objects.filter(is_active=True).order_by('order'))
     
-    # Get active categories (for category track)
-    categories = Category.objects.filter(is_active=True, parent__isnull=True)[:6]
+    # Get active categories (for category track) with product counts
+    categories = Category.objects.filter(
+        is_active=True, parent__isnull=True
+    ).annotate(
+        product_count=Count('products', filter=Q(products__is_active=True))
+    )[:6]
     
     # All active products by popularity (reviews + orders), newest as tie-breaker.
     # Paginated so the home page lazy-loads them with a "Load more" button.
@@ -1014,6 +1018,21 @@ def home(request):
     if not top_picks:
         top_picks = featured_products[:10]
     
+    # Offers strip — products currently on offer
+    offer_products = list(all_products.filter(is_on_offer=True)[:8])
+
+    # Social proof — recent approved reviews + aggregate stats
+    from .models import Review
+    latest_reviews = list(
+        Review.objects.filter(is_approved=True)
+        .select_related('buyer', 'product')
+        .order_by('-created_at')[:3]
+    )
+    review_stats = Review.objects.filter(is_approved=True).aggregate(
+        total=Count('id'),
+        avg_rating=Avg('rating'),
+    )
+
     context = {
         'categories': categories,
         'promo_banners': promo_banners,
@@ -1024,6 +1043,10 @@ def home(request):
         'total_products': total_products,
         'total_stores': total_stores,
         'welcome_message': welcome_message,
+        'offer_products': offer_products,
+        'latest_reviews': latest_reviews,
+        'total_reviews': review_stats['total'] or 0,
+        'avg_site_rating': review_stats['avg_rating'],
     }
     
     return render(request, 'catalog/home.html', context)
@@ -1095,6 +1118,10 @@ def category_browse(request, category_slug=None):
                 variants__stock_quantity__gt=0
             ).distinct()
     
+    # On-offer filter
+    if request.GET.get('on_offer'):
+        products = products.filter(is_on_offer=True)
+
     # Apply sorting (offer products always come first)
     if sort == 'price':
         products = products.order_by('-is_on_offer', 'base_price')

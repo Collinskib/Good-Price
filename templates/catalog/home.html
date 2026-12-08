@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load price_extras %}
 
 {% block title %}Geopa Phone accessories Kenya — Shop Smart, Save More{% endblock %}
 {% block meta_description %}Shop Geopa Phone accessories Kenya for top-quality phone accessories, chargers, cables, earphones, and home gadgets at affordable prices.{% endblock %}
@@ -14,63 +15,221 @@
     radial-gradient(circle at 85% 55%, rgba(180, 214, 179, 1) 0%, transparent 35%),
     linear-gradient(180deg, #E1EFE0 0%, #EDF4EA 60%, #F8F8F8 100%);
 }
-.hero-mask {
-  -webkit-mask-image: linear-gradient(to right, black 0%, black 94%, transparent 100%),
-                      linear-gradient(to bottom, transparent 0%, black 6%, black 94%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, black 0%, black 94%, transparent 100%),
-              linear-gradient(to bottom, transparent 0%, black 6%, black 94%, transparent 100%);
-  mask-composite: intersect;
+
+/* Masked text reveal — each line slides up out of its clip container */
+.mask-line {
+  display: block;
+  overflow: hidden;
 }
+.mask-line > span {
+  display: block;
+  transform: translateY(110%);
+  animation: maskReveal 0.7s cubic-bezier(.2,.8,.2,1) forwards;
+}
+@keyframes maskReveal {
+  to { transform: translateY(0); }
+}
+
+/* Floating product stack */
+@keyframes floatY {
+  0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-8px) rotate(var(--rot, 0deg)); }
+}
+.stack-card {
+  animation: floatY 7s ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+  will-change: transform;
+}
+@keyframes glowPulse {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+.hero-glow {
+  animation: glowPulse 10s ease-in-out infinite;
+}
+
+/* Promo ribbon crossfade */
+.promo-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.promo-slide.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .category-card {
   transition: all 0.3s ease;
 }
-.category-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 20px 25px -5px rgba(6,78,59,0.15);
+@media (hover: hover) {
+  .category-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 24px -8px rgba(6,78,59,0.15);
+  }
+  .category-card:hover .cat-arrow {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.cat-arrow {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* Back to top */
+#back-to-top {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#back-to-top.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mask-line > span { animation: none; transform: none; }
+  .stack-card, .hero-glow { animation: none; }
+  .promo-slide { transition: none; }
 }
 </style>
 
 <!-- Hero -->
-<section class="hero-pattern hero-gradient relative text-secondary overflow-hidden">
-  <div class="container mx-auto px-4 py-6 md:py-10">
+<section class="hero-pattern relative text-secondary overflow-hidden">
+  <div class="container mx-auto px-4 py-8 md:py-14">
     <div class="grid hero2col:grid-cols-12 gap-8 md:gap-10 items-center h-full">
       <div class="hero2col:col-span-5 text-center hero2col:text-left">
-        <p class="hero-fade text-primary font-bold tracking-widest uppercase mb-2 text-xs md:text-sm" style="--hero-delay: 80ms">Premium Quality Accessories</p>
-        <h1 class="hero-headline text-2xl md:text-4xl font-extrabold leading-tight mb-3">
-          Shop Smart,<br>
-          <span class="text-primary">Save More</span>
+        <p class="hero-fade inline-flex items-center gap-1.5 bg-white/70 border border-primary/20 text-secondary font-medium px-3 py-1.5 rounded-full text-xs mb-4" style="--hero-delay: 80ms">
+          <span>&#x1F1F0;&#x1F1EA;</span> Delivered across Kenya &middot; M-Pesa accepted
+        </p>
+        <h1 class="font-display text-4xl md:text-6xl font-bold leading-[1.05] tracking-tight mb-4">
+          <span class="mask-line"><span style="animation-delay: 100ms">Shop smart,</span></span>
+          <span class="mask-line"><span class="text-primary" style="animation-delay: 220ms">save more.</span></span>
         </h1>
-        <p class="hero-fade text-gray-600 text-sm md:text-base mb-5" style="--hero-delay: 480ms">Top Quality Products | Affordable Prices | Trusted by Thousands</p>
-        <a href="{% url 'catalog:browse' %}" class="hero-fade btn-cta inline-flex items-center gap-2 bg-secondary hover:bg-secondary-light text-white font-bold py-2.5 px-6 rounded-full transition shadow-lg text-sm" style="--hero-delay: 620ms">
-          Shop Now
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
-          </svg>
-        </a>
+        <p class="hero-fade text-gray-600 text-sm md:text-base mb-2" style="--hero-delay: 480ms">Top quality products at honest wholesale prices.</p>
+        {% if total_products %}
+        <p class="hero-fade text-secondary text-sm md:text-base font-semibold mb-5" style="--hero-delay: 540ms">
+          <span class="stat-number">{{ total_products }}</span>+ products in stock right now
+        </p>
+        {% endif %}
+        <div class="hero-fade flex flex-col sm:flex-row items-center gap-3 justify-center hero2col:justify-start" style="--hero-delay: 620ms">
+          <a href="{% url 'catalog:browse' %}" class="btn-cta inline-flex items-center gap-2 bg-secondary hover:bg-secondary-light text-white font-bold py-2.5 px-6 rounded-full transition shadow-lg text-sm">
+            Shop now
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+            </svg>
+          </a>
+          <a href="https://wa.me/254713964744" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 border-2 border-[#25D366] text-[#128C4A] hover:bg-[#25D366]/10 font-bold py-2 px-6 rounded-full transition text-sm">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893 0-3.281-1.274-6.366-3.48-8.413Z"/></svg>
+            Order on WhatsApp
+          </a>
+        </div>
       </div>
-      <div class="hero2col:col-span-7 overflow-hidden hero-fade" style="--hero-delay: 260ms">
-        <picture data-parallax>
-          <source srcset="/media/gp2.webp" type="image/webp">
-          <img src="/media/gp2.png" alt="Geopa Phone accessories Kenya" class="hero-mask hero-float w-full h-auto hero2col:max-h-80 hero2col:object-contain" width="943" height="404" fetchpriority="high" decoding="async">
-        </picture>
+      <div class="hero2col:col-span-7 relative hero-fade" style="--hero-delay: 260ms" id="hero-stack">
+        <div class="hero-glow absolute inset-8 rounded-full" style="background: radial-gradient(circle, rgba(74,222,128,0.35) 0%, transparent 70%)"></div>
+        <div class="relative flex items-center justify-center gap-3 md:gap-5 py-4">
+          {% for product in featured_products|slice:":3" %}
+            <a href="{% url 'catalog:product_detail' product.store.slug product.slug %}"
+               class="stack-card block w-1/3 max-w-[190px] bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden"
+               style="--rot: {% if forloop.counter == 1 %}-6{% elif forloop.counter == 3 %}6{% else %}0{% endif %}deg; --float-delay: {{ forloop.counter }}s">
+              {% with product.images.first as image %}
+                {% if image %}
+                  <img src="{{ image.display_url }}" alt="{{ image.alt_text|default:product.name }}" class="w-full aspect-square object-cover" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+                {% else %}
+                  <div class="w-full aspect-square bg-primary/10 flex items-center justify-center">
+                    <span class="text-4xl font-bold text-primary/30">{{ product.name|first|upper }}</span>
+                  </div>
+                {% endif %}
+              {% endwith %}
+              <div class="p-2.5">
+                <p class="text-xs font-semibold text-gray-900 line-clamp-1">{{ product.name }}</p>
+                <p class="text-xs font-bold text-primary mt-0.5">{{ product.wholesale_price|default:product.base_price|kes }}</p>
+              </div>
+            </a>
+          {% empty %}
+            <picture data-parallax>
+              <source srcset="/media/gp2.webp" type="image/webp">
+              <img src="/media/gp2.png" alt="Geopa Phone accessories Kenya" class="w-full h-auto hero2col:max-h-80 hero2col:object-contain" width="943" height="404" fetchpriority="high" decoding="async">
+            </picture>
+          {% endfor %}
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Features -->
+{% if promo_banners %}
+<!-- Promo ribbon — crossfading offer messages built from active categories/banners -->
+<section class="relative h-16 md:h-[88px] overflow-hidden bg-secondary text-white" id="promo-ribbon" data-reveal-skip>
+  {% for banner in promo_banners %}
+    <div class="promo-slide{% if forloop.first %} active{% endif %} text-center px-4">
+      <p class="text-sm md:text-base font-semibold truncate">
+        {{ banner.title }}{% if banner.title_accent %} <span class="text-accent-light">{{ banner.title_accent }}</span>{% endif %}
+        {% if banner.subtitle %}<span class="hidden md:inline text-white/70 font-normal"> &mdash; {{ banner.subtitle|truncatewords:12 }}</span>{% endif %}
+      </p>
+      <a href="{{ banner.cta_link }}" class="flex-shrink-0 inline-flex items-center gap-1 bg-white text-secondary text-xs md:text-sm font-bold px-4 py-1.5 rounded-full hover:bg-accent-light transition">
+        {{ banner.cta_text|default:"Shop now" }}
+      </a>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
 
+<!-- Trust strip -->
+<section class="py-6 md:py-8 border-b border-gray-100/60">
+  <div class="container mx-auto px-4">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" data-reveal-group>
+      <div class="flex items-center gap-3">
+        <span class="flex-shrink-0 w-10 h-10 rounded-xl bg-[#E7F4E0] flex items-center justify-center text-lg">&#x1F69A;</span>
+        <div>
+          <p class="text-sm font-semibold text-secondary leading-tight">Same-day delivery</p>
+          <p class="text-xs text-gray-500">Nairobi &amp; major towns</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="flex-shrink-0 w-10 h-10 rounded-xl bg-[#E7F4E0] flex items-center justify-center text-lg">&#x1F4F1;</span>
+        <div>
+          <p class="text-sm font-semibold text-secondary leading-tight">M-Pesa payments</p>
+          <p class="text-xs text-gray-500">Pay via M-Pesa or on delivery</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="flex-shrink-0 w-10 h-10 rounded-xl bg-[#E7F4E0] flex items-center justify-center text-lg">&#x1F4AC;</span>
+        <div>
+          <p class="text-sm font-semibold text-secondary leading-tight">WhatsApp ordering</p>
+          <p class="text-xs text-gray-500">Chat to order: 0713 964 744</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="flex-shrink-0 w-10 h-10 rounded-xl bg-[#E7F4E0] flex items-center justify-center text-lg">&#x1F4E6;</span>
+        <div>
+          <p class="text-sm font-semibold text-secondary leading-tight">Wholesale prices</p>
+          <p class="text-xs text-gray-500">Honest prices, low minimums</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- Categories -->
-<section class="py-6 md:py-8 bg-transparent">
+<section class="py-8 md:py-10 bg-transparent">
   <div class="container mx-auto px-4">
     <div class="text-center mb-6">
-      <h2 class="text-xl md:text-2xl font-bold text-secondary inline-block tracking-widest uppercase border-b-4 border-accent pb-2" data-reveal>Shop By Category</h2>
+      <h2 class="font-display text-2xl md:text-3xl font-semibold text-secondary inline-block tracking-tight border-b-4 border-accent pb-2" data-reveal>Shop by category</h2>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4" data-reveal-group>
       {% for category in categories %}
-        <a href="{% url 'catalog:category' category.slug %}" class="category-card relative block overflow-hidden rounded-xl h-36 md:h-44 shadow-sm group">
+        <a href="{% url 'catalog:category' category.slug %}" class="category-card relative block overflow-hidden rounded-2xl h-36 md:h-44 shadow-sm group">
           {% if category.image or category.image_file %}
             <img src="{% if category.thumbnail %}{{ category.thumbnail.url }}{% elif category.image %}{{ category.image }}{% else %}{{ category.image_file.url }}{% endif %}" alt="{{ category.name }}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" decoding="async">
           {% else %}
@@ -78,8 +237,14 @@
               <span class="text-5xl md:text-6xl font-bold text-primary/30">{{ category.name|first|upper }}</span>
             </div>
           {% endif %}
-          <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/70 to-transparent">
-            <h3 class="font-bold text-xs md:text-sm text-white uppercase tracking-wide line-clamp-2 leading-tight" style="text-shadow: 0 1px 4px rgba(0,0,0,0.8)">{{ category.name }}</h3>
+          {% if category.product_count %}
+            <span class="absolute top-2 right-2 bg-white/90 text-secondary text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-sm">{{ category.product_count }} item{{ category.product_count|pluralize }}</span>
+          {% endif %}
+          <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/50 to-transparent">
+            <h3 class="font-semibold text-xs md:text-sm text-white tracking-wide line-clamp-2 leading-tight flex items-center gap-1" style="text-shadow: 0 1px 4px rgba(0,0,0,0.8)">
+              {{ category.name }}
+              <svg class="cat-arrow w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+            </h3>
           </div>
         </a>
       {% empty %}
@@ -89,11 +254,74 @@
   </div>
 </section>
 
+{% if top_picks %}
+<!-- Picked for you / Popular right now -->
+<section class="py-8 md:py-10 bg-transparent">
+  <div class="container mx-auto px-4">
+    {% if user.is_authenticated and welcome_message %}
+      <p class="text-sm text-gray-500 mb-1" data-reveal>{{ welcome_message }}</p>
+    {% endif %}
+    <div class="flex items-center justify-between mb-5" data-reveal>
+      <h2 class="font-display text-2xl md:text-3xl font-semibold text-secondary tracking-tight">
+        {% if user.is_authenticated %}Picked for you{% else %}Popular right now{% endif %}
+      </h2>
+      <div class="hidden md:flex gap-2">
+        <button type="button" class="row-scroll-btn w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center text-secondary hover:border-primary transition" data-dir="-1" data-target="top-picks-row" aria-label="Scroll left">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+        </button>
+        <button type="button" class="row-scroll-btn w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center text-secondary hover:border-primary transition" data-dir="1" data-target="top-picks-row" aria-label="Scroll right">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+        </button>
+      </div>
+    </div>
+    <div id="top-picks-row" class="h-scroll-row flex gap-4 overflow-x-auto pb-2 -mx-4 px-4" data-reveal-group>
+      {% for product in top_picks %}
+        <div class="flex-shrink-0 w-[70vw] sm:w-[240px]">
+          {% include 'partials/product_card.html' with reveal_index=forloop.counter0 %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if offer_products %}
+<!-- Offers strip -->
+<section class="py-8 md:py-10" style="background: #FFF4EC">
+  <div class="container mx-auto px-4">
+    <div class="flex items-center justify-between mb-5" data-reveal>
+      <h2 class="font-display text-2xl md:text-3xl font-semibold text-[#C2410C] tracking-tight flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-[#FF6B1A]"></span>
+        This week's offers
+      </h2>
+      <a href="{% url 'catalog:browse' %}?on_offer=1" class="text-sm font-semibold text-[#C2410C] hover:underline whitespace-nowrap">View all &rarr;</a>
+    </div>
+    <div class="h-scroll-row flex gap-4 overflow-x-auto pb-2 -mx-4 px-4" data-reveal-group>
+      {% for product in offer_products %}
+        <div class="flex-shrink-0 w-[70vw] sm:w-[240px]">
+          {% include 'partials/product_card.html' with reveal_index=forloop.counter0 %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <!-- All Products -->
 <section class="py-12 md:py-16 bg-transparent">
   <div class="container mx-auto px-4">
-    <div class="flex items-center justify-between mb-8" data-reveal>
-      <h2 class="text-xl md:text-2xl font-bold text-secondary tracking-widest uppercase">All Products</h2>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4" data-reveal>
+      <div>
+        <h2 class="font-display text-2xl md:text-3xl font-semibold text-secondary tracking-tight">All products</h2>
+        {% if products %}
+          <p class="text-xs text-gray-500 mt-1">Showing <span id="shown-count">{{ products|length }}</span> of {{ products.paginator.count }} products</p>
+        {% endif %}
+      </div>
+      <div class="flex items-center gap-2 text-xs font-medium" id="filter-chips">
+        <button type="button" data-filter="all" class="filter-chip px-3.5 py-1.5 rounded-full bg-secondary text-white transition">All</button>
+        <button type="button" data-filter="offer" class="filter-chip px-3.5 py-1.5 rounded-full bg-white border border-gray-200 text-secondary hover:border-primary transition">On offer</button>
+        <button type="button" data-filter="stock" class="filter-chip px-3.5 py-1.5 rounded-full bg-white border border-gray-200 text-secondary hover:border-primary transition">In stock</button>
+      </div>
     </div>
     {% if products %}
       <div id="all-products-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4" data-reveal-group>
@@ -102,12 +330,18 @@
         {% endfor %}
       </div>
 
-      <div id="load-more-loading" class="hidden text-center py-6 text-sm text-gray-600">
-        <svg class="animate-spin h-5 w-5 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-        </svg>
-        Loading more products...
+      <!-- Skeleton cards shown while loading more -->
+      <div id="load-more-skeletons" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-4">
+        {% for i in "12345" %}
+          <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+            <div class="skeleton aspect-[4/3]"></div>
+            <div class="p-3 space-y-2">
+              <div class="skeleton h-3 rounded w-2/3"></div>
+              <div class="skeleton h-3 rounded w-full"></div>
+              <div class="skeleton h-4 rounded w-1/2"></div>
+            </div>
+          </div>
+        {% endfor %}
       </div>
 
       {% if products.has_next %}
@@ -115,56 +349,228 @@
       {% endif %}
     {% else %}
       <div class="text-center py-12 bg-white rounded-2xl border border-gray-100">
-        <h3 class="text-lg font-medium text-gray-900">No products available yet</h3>
-        <p class="text-gray-500 mt-1">Check back soon for new arrivals.</p>
+        <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+        </svg>
+        <h3 class="text-lg font-medium text-gray-900">No products here yet</h3>
+        <p class="text-gray-500 mt-1 mb-4">Check back soon for new arrivals.</p>
+        <a href="{% url 'catalog:browse' %}" class="inline-flex items-center gap-2 bg-secondary text-white font-bold py-2 px-5 rounded-full text-sm">Browse all categories</a>
       </div>
     {% endif %}
   </div>
 </section>
 
+<!-- Social proof -->
+{% if total_reviews or total_products %}
+<section class="py-10 md:py-14 bg-white/60 border-t border-gray-100/60">
+  <div class="container mx-auto px-4">
+    <div class="grid grid-cols-3 gap-4 md:gap-8 max-w-3xl mx-auto text-center mb-10" data-reveal-group>
+      <div>
+        <p class="stat-number font-display text-2xl md:text-4xl font-bold text-secondary" data-count-up="{{ total_products }}">0</p>
+        <p class="text-xs md:text-sm text-gray-500 mt-1">Products in stock</p>
+      </div>
+      <div>
+        <p class="stat-number font-display text-2xl md:text-4xl font-bold text-secondary" data-count-up="{{ total_reviews }}">0</p>
+        <p class="text-xs md:text-sm text-gray-500 mt-1">Customer reviews</p>
+      </div>
+      <div>
+        <p class="stat-number font-display text-2xl md:text-4xl font-bold text-secondary">
+          {% if avg_site_rating %}{{ avg_site_rating|floatformat:1 }}{% else %}5.0{% endif %}<span class="text-accent">&#9733;</span>
+        </p>
+        <p class="text-xs md:text-sm text-gray-500 mt-1">Average rating</p>
+      </div>
+    </div>
+    {% if latest_reviews %}
+      <div class="grid md:grid-cols-3 gap-4 max-w-5xl mx-auto" data-reveal-group>
+        {% for review in latest_reviews %}
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col">
+            <div class="flex items-center gap-0.5 text-accent mb-2">
+              {% for i in "12345" %}
+                <svg class="w-4 h-4 {% if forloop.counter <= review.rating %}text-accent{% else %}text-gray-200{% endif %}" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+              {% endfor %}
+            </div>
+            <p class="text-sm text-gray-700 leading-relaxed flex-1 line-clamp-4">&ldquo;{{ review.comment|truncatewords:30 }}&rdquo;</p>
+            <div class="mt-3 pt-3 border-t border-gray-50">
+              <p class="text-xs font-semibold text-secondary">{{ review.buyer.first_name|default:"Verified buyer" }}</p>
+              <p class="text-[11px] text-gray-400">on {{ review.product.name|truncatewords:5 }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Back to top -->
+<button id="back-to-top" type="button" aria-label="Back to top"
+        class="fixed bottom-24 md:bottom-6 right-5 z-40 w-11 h-11 rounded-full bg-secondary text-white shadow-lg flex items-center justify-center hover:bg-secondary-light transition">
+  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+</button>
+
 <script>
 (function () {
-    const sentinel = document.getElementById('infinite-scroll-sentinel');
-    const loadingEl = document.getElementById('load-more-loading');
-    const grid = document.getElementById('all-products-grid');
-    if (!sentinel || !grid) return;
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let loading = false;
+    // ---- Infinite scroll with skeletons ----
+    var sentinel = document.getElementById('infinite-scroll-sentinel');
+    var skeletons = document.getElementById('load-more-skeletons');
+    var grid = document.getElementById('all-products-grid');
+
+    var loading = false;
+
+    function updateShownCount() {
+        var el = document.getElementById('shown-count');
+        if (el && grid) el.textContent = grid.querySelectorAll('.product-card').length;
+    }
 
     async function loadMore() {
-        if (loading) return;
-        const nextPage = parseInt(sentinel.dataset.nextPage || '2', 10);
+        if (loading || !sentinel || !grid) return;
+        var nextPage = parseInt(sentinel.dataset.nextPage || '2', 10);
         loading = true;
-        if (loadingEl) loadingEl.classList.remove('hidden');
+        if (skeletons) skeletons.classList.remove('hidden');
         try {
-            const response = await fetch(window.location.pathname + '?page=' + nextPage, {
+            var response = await fetch(window.location.pathname + '?page=' + nextPage, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
             if (!response.ok) throw new Error('Failed to load more products');
-            const html = await response.text();
+            var html = await response.text();
             if (!html.trim()) {
-                // No more products — stop observing and remove the sentinel
                 observer.disconnect();
                 sentinel.remove();
                 return;
             }
             grid.insertAdjacentHTML('beforeend', html);
             sentinel.dataset.nextPage = String(nextPage + 1);
+            updateShownCount();
+            applyFilter();
         } catch (err) {
             console.error(err);
         } finally {
             loading = false;
-            if (loadingEl) loadingEl.classList.add('hidden');
+            if (skeletons) skeletons.classList.add('hidden');
         }
     }
 
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
+    var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
             if (entry.isIntersecting) loadMore();
         });
     }, { rootMargin: '400px' });
 
-    observer.observe(sentinel);
+    if (sentinel) observer.observe(sentinel);
+
+    // ---- Client-side filter chips ----
+    var activeFilter = 'all';
+    var chips = document.querySelectorAll('.filter-chip');
+
+    function applyFilter() {
+        if (!grid) return;
+        var cards = grid.querySelectorAll('.product-card');
+        cards.forEach(function (card) {
+            var show = true;
+            if (activeFilter === 'offer') show = card.dataset.onOffer === 'true';
+            if (activeFilter === 'stock') show = card.dataset.inStock === 'true';
+            card.style.display = show ? '' : 'none';
+        });
+    }
+
+    chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            activeFilter = chip.dataset.filter;
+            chips.forEach(function (c) {
+                var active = c.dataset.filter === activeFilter;
+                c.className = 'filter-chip px-3.5 py-1.5 rounded-full transition ' +
+                    (active ? 'bg-secondary text-white' : 'bg-white border border-gray-200 text-secondary hover:border-primary');
+            });
+            applyFilter();
+        });
+    });
+
+    // ---- Promo ribbon crossfade ----
+    var slides = document.querySelectorAll('#promo-ribbon .promo-slide');
+    if (slides.length > 1 && !reduceMotion) {
+        var current = 0;
+        var ribbon = document.getElementById('promo-ribbon');
+        var timer = setInterval(advance, 5000);
+        function advance() {
+            slides[current].classList.remove('active');
+            current = (current + 1) % slides.length;
+            slides[current].classList.add('active');
+        }
+        if (ribbon) {
+            ribbon.addEventListener('mouseenter', function () { clearInterval(timer); });
+            ribbon.addEventListener('mouseleave', function () { timer = setInterval(advance, 5000); });
+        }
+    }
+
+    // ---- Count-up stats ----
+    var counters = document.querySelectorAll('[data-count-up]');
+    if (counters.length) {
+        var countObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                countObserver.unobserve(entry.target);
+                var target = parseInt(entry.target.dataset.countUp, 10);
+                if (isNaN(target) || reduceMotion) {
+                    entry.target.textContent = isNaN(target) ? '0' : target.toLocaleString();
+                    return;
+                }
+                var start = null;
+                var duration = 800;
+                function step(ts) {
+                    if (!start) start = ts;
+                    var p = Math.min((ts - start) / duration, 1);
+                    var eased = 1 - Math.pow(1 - p, 3);
+                    entry.target.textContent = Math.round(target * eased).toLocaleString();
+                    if (p < 1) requestAnimationFrame(step);
+                }
+                requestAnimationFrame(step);
+            });
+        }, { threshold: 0.4 });
+        counters.forEach(function (c) { countObserver.observe(c); });
+    }
+
+    // ---- Hero stack mouse parallax (desktop, non-touch only) ----
+    var stack = document.getElementById('hero-stack');
+    if (stack && window.matchMedia('(hover: hover)').matches && !reduceMotion) {
+        var cards = stack.querySelectorAll('.stack-card');
+        var tx = 0, ty = 0, cx = 0, cy = 0;
+        stack.addEventListener('mousemove', function (e) {
+            var r = stack.getBoundingClientRect();
+            tx = ((e.clientX - r.left) / r.width - 0.5) * 12;
+            ty = ((e.clientY - r.top) / r.height - 0.5) * 12;
+        });
+        stack.addEventListener('mouseleave', function () { tx = 0; ty = 0; });
+        (function loop() {
+            cx += (tx - cx) * 0.08;
+            cy += (ty - cy) * 0.08;
+            cards.forEach(function (card, i) {
+                var depth = (i + 1) / cards.length;
+                card.style.translate = (cx * depth) + 'px ' + (cy * depth) + 'px';
+            });
+            requestAnimationFrame(loop);
+        })();
+    }
+
+    // ---- Row scroll arrows ----
+    document.querySelectorAll('.row-scroll-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var row = document.getElementById(btn.dataset.target);
+            if (row) row.scrollBy({ left: parseInt(btn.dataset.dir, 10) * 260, behavior: 'smooth' });
+        });
+    });
+
+    // ---- Back to top ----
+    var btt = document.getElementById('back-to-top');
+    if (btt) {
+        window.addEventListener('scroll', function () {
+            btt.classList.toggle('visible', window.scrollY > window.innerHeight * 1.5);
+        }, { passive: true });
+        btt.addEventListener('click', function () {
+            window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+        });
+    }
 })();
 </script>
 {% endblock %}
