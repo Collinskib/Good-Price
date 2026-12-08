@@ -48,6 +48,11 @@
   animation: floatY 7s ease-in-out infinite;
   animation-delay: var(--float-delay, 0s);
   will-change: transform;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+#hero-stack .stack-scene {
+  perspective: 900px;
 }
 @keyframes glowPulse {
   0%, 100% { transform: scale(1); opacity: 0.7; }
@@ -143,14 +148,14 @@
             Order on WhatsApp
           </a>
         </div>
-        <picture data-parallax class="hidden hero2col:block mt-8 hero-fade" style="--hero-delay: 720ms">
-          <source srcset="/media/gp2.webp" type="image/webp">
-          <img src="/media/gp2.png" alt="Geopa phone accessories collage" class="hero-mask hero-float w-full h-auto max-h-56 object-contain" width="943" height="404" loading="lazy" decoding="async">
-        </picture>
       </div>
       <div class="hero2col:col-span-7 relative hero-fade" style="--hero-delay: 260ms" id="hero-stack">
         <div class="hero-glow absolute inset-8 rounded-full" style="background: radial-gradient(circle, rgba(74,222,128,0.35) 0%, transparent 70%)"></div>
-        <div class="relative flex items-center justify-center gap-3 md:gap-5 py-4 px-4">
+        <picture data-parallax class="hidden hero2col:block absolute inset-x-0 -bottom-16 z-0 pointer-events-none select-none" aria-hidden="true">
+          <source srcset="/media/gp2.webp" type="image/webp">
+          <img src="/media/gp2.png" alt="" class="hero-mask w-full h-auto object-contain opacity-95" width="943" height="404" loading="lazy" decoding="async">
+        </picture>
+        <div class="stack-scene relative z-10 flex items-center justify-center gap-3 md:gap-5 pt-4 pb-10 px-4">
           {% for product in featured_products|slice:":3" %}
             <a href="{% url 'catalog:product_detail' product.store.slug product.slug %}"
                class="stack-card block w-[30%] max-w-[180px] flex-shrink-0 bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden"
@@ -544,23 +549,31 @@
         counters.forEach(function (c) { countObserver.observe(c); });
     }
 
-    // ---- Hero stack mouse parallax (desktop, non-touch only) ----
+    // ---- Hero stack mouse parallax + tilt (desktop, non-touch only) ----
     var stack = document.getElementById('hero-stack');
     if (stack && window.matchMedia('(hover: hover)').matches && !reduceMotion) {
         var cards = stack.querySelectorAll('.stack-card');
-        var tx = 0, ty = 0, cx = 0, cy = 0;
+        var nx = 0, ny = 0, cnx = 0, cny = 0;
         stack.addEventListener('mousemove', function (e) {
             var r = stack.getBoundingClientRect();
-            tx = ((e.clientX - r.left) / r.width - 0.5) * 12;
-            ty = ((e.clientY - r.top) / r.height - 0.5) * 12;
+            nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+            ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
         });
-        stack.addEventListener('mouseleave', function () { tx = 0; ty = 0; });
+        stack.addEventListener('mouseleave', function () { nx = 0; ny = 0; });
         (function loop() {
-            cx += (tx - cx) * 0.08;
-            cy += (ty - cy) * 0.08;
+            cnx += (nx - cnx) * 0.08;
+            cny += (ny - cny) * 0.08;
+            var mag = Math.sqrt(cnx * cnx + cny * cny);
             cards.forEach(function (card, i) {
                 var depth = (i + 1) / cards.length;
-                card.style.translate = (cx * depth) + 'px ' + (cy * depth) + 'px';
+                // cards drift toward the cursor, outer cards more than inner
+                card.style.translate = (cnx * 24 * depth).toFixed(1) + 'px ' + (cny * 18 * depth).toFixed(1) + 'px';
+                // 3D tilt toward the cursor: rotation axis perpendicular to cursor direction
+                if (mag > 0.02) {
+                    card.style.rotate = (-cny).toFixed(3) + ' ' + cnx.toFixed(3) + ' 0 ' + (9 * mag * depth).toFixed(2) + 'deg';
+                } else {
+                    card.style.rotate = 'none';
+                }
             });
             requestAnimationFrame(loop);
         })();
