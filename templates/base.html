@@ -1,5 +1,6 @@
 {% load static %}
 {% load price_extras %}
+{% load static_extras %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -49,20 +50,20 @@
     <link href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS (compiled build — rebuild with `npm run build:css`) -->
-    <link rel="stylesheet" href="{% static 'css/site.css' %}">
-    <link rel="stylesheet" href="{% static 'css/animations.css' %}">
+    <link rel="stylesheet" href="{% vstatic 'css/site.css' %}">
+    <link rel="stylesheet" href="{% vstatic 'css/animations.css' %}">
 
     <!-- Enable pre-reveal hidden states before first paint (JS users only) -->
     <script>document.documentElement.classList.add('js-anim');</script>
 
     <!-- Alpine.js -->
-    <script defer src="{% static 'js/alpine.min.js' %}"></script>
+    <script defer src="{% vstatic 'js/alpine.min.js' %}"></script>
 
     <!-- GSAP + ScrollTrigger (CDN) — animations.js upgrades to these when
          present and falls back to its own implementation when not -->
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-    <script defer src="{% static 'js/animations.js' %}"></script>
+    <script defer src="{% vstatic 'js/animations.js' %}"></script>
 
     <style>[x-cloak] { display: none !important; }
 
@@ -972,6 +973,6 @@ body { font-family: 'General Sans', ui-sans-serif, system-ui, -apple-system, san
 
     {% block extra_js %}{% endblock %}
 
-    <script defer src="{% static 'js/register-sw.js' %}"></script>
+    <script defer src="{% vstatic 'js/register-sw.js' %}"></script>
 </body>
 </html>
