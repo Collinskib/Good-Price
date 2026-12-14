@@ -127,7 +127,7 @@ jobs:
           ssh
           ssh.pub
           password
-          commands
+          /commands
           changes
           make_admin.py
           twilio_2FA_recovery_code.txt
@@ -165,5 +165,5 @@ jobs:
             pip install -r requirements.txt
             python manage.py migrate --noinput
             python manage.py collectstatic --noinput
-            python manage.py backfill_thumbnails
+            python manage.py backfill_thumbnails --force
             mkdir -p tmp && touch tmp/restart.txt
