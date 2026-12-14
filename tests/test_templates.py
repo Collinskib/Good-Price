@@ -74,6 +74,30 @@ class TemplateRenderTests(TestCase):
         self.assertContains(response, 'Shop Smart')
         self.assertContains(response, 'Save More')
 
+    def test_home_stats_render_real_product_count_and_hide_zero_reviews(self):
+        """Homepage stats should not fall back to misleading zeroes."""
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-count-up>1</p>')
+        self.assertContains(response, 'Products in stock')
+        self.assertNotContains(response, 'Customer reviews')
+        self.assertNotContains(response, 'Average rating')
+
+    def test_home_stats_show_review_count_when_reviews_exist(self):
+        """Approved reviews should appear in the homepage social-proof stats."""
+        Review.objects.create(
+            product=self.product,
+            buyer=self.user,
+            rating=5,
+            comment='Excellent product',
+            is_approved=True,
+        )
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Customer reviews')
+        self.assertContains(response, 'Average rating')
+        self.assertContains(response, '5.0<span class="text-accent">')
+
     def test_home_ajax_past_last_page_is_empty_and_final(self):
         url = reverse('home')
         response = self.client.get(

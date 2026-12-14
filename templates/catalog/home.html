@@ -382,21 +382,25 @@
 {% if total_reviews or total_products %}
 <section class="py-10 md:py-14 bg-white/60 border-t border-gray-100/60">
   <div class="container mx-auto px-4">
-    <div class="grid grid-cols-3 gap-4 md:gap-8 max-w-3xl mx-auto text-center mb-10" data-reveal-group>
-      <div>
-        <p class="stat-number font-display text-2xl md:text-4xl font-bold text-secondary" data-count-up="{{ total_products }}">0</p>
+    <div class="flex flex-wrap items-start justify-center gap-x-8 gap-y-4 md:gap-x-14 max-w-3xl mx-auto text-center mb-10" data-reveal-group>
+      {% if total_products %}
+      <div class="min-w-28">
+        <p class="stat-number font-display text-2xl md:text-4xl font-bold text-secondary" data-count-up>{{ total_products }}</p>
         <p class="text-xs md:text-sm text-gray-500 mt-1">Products in stock</p>
       </div>
-      <div>
-        <p class="stat-number font-display text-2xl md:text-4xl font-bold text-secondary" data-count-up="{{ total_reviews }}">0</p>
+      {% endif %}
+      {% if total_reviews %}
+      <div class="min-w-28">
+        <p class="stat-number font-display text-2xl md:text-4xl font-bold text-secondary" data-count-up>{{ total_reviews }}</p>
         <p class="text-xs md:text-sm text-gray-500 mt-1">Customer reviews</p>
       </div>
-      <div>
+      <div class="min-w-28">
         <p class="stat-number font-display text-2xl md:text-4xl font-bold text-secondary">
           {% if avg_site_rating %}{{ avg_site_rating|floatformat:1 }}{% else %}5.0{% endif %}<span class="text-accent">&#9733;</span>
         </p>
         <p class="text-xs md:text-sm text-gray-500 mt-1">Average rating</p>
       </div>
+      {% endif %}
     </div>
     {% if latest_reviews %}
       <div class="grid md:grid-cols-3 gap-4 max-w-5xl mx-auto" data-reveal-group>
@@ -536,33 +540,6 @@
             ribbon.addEventListener('mouseenter', function () { clearInterval(timer); });
             ribbon.addEventListener('mouseleave', function () { timer = setInterval(advance, 5000); });
         }
-    }
-
-    // ---- Count-up stats ----
-    var counters = document.querySelectorAll('[data-count-up]');
-    if (counters.length) {
-        var countObserver = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (!entry.isIntersecting) return;
-                countObserver.unobserve(entry.target);
-                var target = parseInt(entry.target.dataset.countUp, 10);
-                if (isNaN(target) || reduceMotion) {
-                    entry.target.textContent = isNaN(target) ? '0' : target.toLocaleString();
-                    return;
-                }
-                var start = null;
-                var duration = 800;
-                function step(ts) {
-                    if (!start) start = ts;
-                    var p = Math.min((ts - start) / duration, 1);
-                    var eased = 1 - Math.pow(1 - p, 3);
-                    entry.target.textContent = Math.round(target * eased).toLocaleString();
-                    if (p < 1) requestAnimationFrame(step);
-                }
-                requestAnimationFrame(step);
-            });
-        }, { threshold: 0.4 });
-        counters.forEach(function (c) { countObserver.observe(c); });
     }
 
     // ---- Hero stack mouse parallax + tilt (desktop, non-touch only) ----
