@@ -80,8 +80,8 @@ def process_uploaded_image(image_file, max_side=2400):
 def make_thumbnail(image_file, max_side=800):
     """
     Create a web-sized thumbnail (max `max_side` px on the longest edge) from
-    an uploaded image file. Returns a ContentFile — PNG when the source has
-    transparency, JPEG otherwise — or None on failure.
+    an uploaded image file. WebP keeps transparency while staying much smaller
+    than PNG; JPEG/PNG remain fallbacks for Pillow builds without WebP support.
     """
     original_name = Path(getattr(image_file, 'name', 'image.jpg')).name
     try:
@@ -96,12 +96,18 @@ def make_thumbnail(image_file, max_side=800):
         )
 
         output = io.BytesIO()
-        if has_alpha:
-            image.save(output, format='PNG', optimize=True)
-            ext = '.png'
-        else:
-            image.convert('RGB').save(output, format='JPEG', quality=80, optimize=True, progressive=True)
-            ext = '.jpg'
+        ext = '.webp'
+        try:
+            webp_image = image if image.mode in ('RGB', 'RGBA') else image.convert('RGBA' if has_alpha else 'RGB')
+            webp_image.save(output, format='WEBP', quality=80)
+        except (KeyError, OSError, ValueError):
+            output = io.BytesIO()
+            if has_alpha:
+                image.save(output, format='PNG', optimize=True)
+                ext = '.png'
+            else:
+                image.convert('RGB').save(output, format='JPEG', quality=80, optimize=True, progressive=True)
+                ext = '.jpg'
         output.seek(0)
         return ContentFile(
             output.read(),

@@ -1,3 +1,5 @@
+import gzip
+
 import pytest
 
 
@@ -32,3 +34,11 @@ def test_service_worker_no_cache(client):
     cc = response.get('Cache-Control', '')
     assert 'no-cache' in cc
     assert 'no-store' in cc
+
+
+@pytest.mark.django_db
+def test_public_html_is_gzipped_when_client_accepts_it(client):
+    response = client.get('/', HTTP_ACCEPT_ENCODING='gzip')
+    assert response.status_code == 200
+    assert response.get('Content-Encoding') == 'gzip'
+    assert b'Geopa' in gzip.decompress(response.content)

@@ -330,6 +330,8 @@ class Product(models.Model):
             return True
         if self.stock_quantity > 0:
             return True
+        if 'variants' in getattr(self, '_prefetched_objects_cache', {}):
+            return any(variant.stock_quantity > 0 for variant in self.variants.all())
         return self.variants.filter(stock_quantity__gt=0).exists()
 
     @property
@@ -566,7 +568,11 @@ class ProductImage(models.Model):
         otherwise the full image. Use everywhere images render on pages."""
         if self.thumbnail:
             return self.thumbnail.url
-        return self.image
+        if self.image:
+            return self.image
+        if self.image_file:
+            return self.image_file.url
+        return ''
 
     def save(self, *args, **kwargs):
         # If this is being set as primary, unset others

@@ -73,6 +73,17 @@ class TemplateRenderTests(TestCase):
         self.assertContains(response, 'Geopa Phone accessories Kenya')
         self.assertContains(response, 'Shop Smart')
         self.assertContains(response, 'Save More')
+
+    def test_home_ajax_past_last_page_is_empty_and_final(self):
+        url = reverse('home')
+        response = self.client.get(
+            url,
+            {'page': '99'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'')
+        self.assertEqual(response['X-Has-Next'], 'false')
     
     def test_login_page_renders(self):
         """Test that login page renders with 200 status."""
@@ -384,6 +395,26 @@ class FilterSortTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Browse Products')
+
+    def test_browse_product_cards_include_review_stats(self):
+        Review.objects.create(
+            product=self.product1,
+            buyer=self.user,
+            rating=5,
+            comment='Excellent product'
+        )
+        url = reverse('catalog:browse')
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '(1)')
+
+        response = self.client.get(
+            url,
+            {'page': '1'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '(1)')
     
     def test_price_filter_min(self):
         """Test minimum price filter."""
@@ -469,6 +500,46 @@ class FilterSortTests(TestCase):
         self.assertContains(response, 'Product 1')
         self.assertNotContains(response, 'Product 2')  # out of stock
         self.assertNotContains(response, 'Product 3')  # price > 200
+
+    def test_browse_ajax_page_includes_pagination_headers(self):
+        url = reverse('catalog:browse')
+        for index in range(4, 26):
+            Product.objects.create(
+                store=self.store,
+                name=f'Extra Product {index}',
+                slug=f'extra-product-{index}',
+                base_price=100.00 + index,
+                stock_quantity=10
+            )
+
+        response = self.client.get(
+            url,
+            {'page': '2'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['X-Has-Next'], 'true')
+        self.assertEqual(response['X-Next-Page'], '3')
+
+        response = self.client.get(
+            url,
+            {'page': '3'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['X-Has-Next'], 'false')
+        self.assertNotIn('X-Next-Page', response)
+
+    def test_browse_ajax_past_last_page_is_empty_and_final(self):
+        url = reverse('catalog:browse')
+        response = self.client.get(
+            url,
+            {'page': '99'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'')
+        self.assertEqual(response['X-Has-Next'], 'false')
 
 
 class SearchResultsTests(TestCase):

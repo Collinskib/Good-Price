@@ -134,7 +134,7 @@ Key environment variables are defined in `.env`:
   `CELERY_TASK_ALWAYS_EAGER=True` so tasks run inline
 - Build CSS before uploading (`npm run build:css` → `static/css/site.css`), then
   run `python manage.py collectstatic` on the server
-- After deploy: `python manage.py migrate` and `python manage.py backfill_thumbnails`
+- After deploy: `python manage.py migrate` and `python manage.py backfill_thumbnails` (use `--force` when switching existing thumbnails to the current WebP format)
 - Restart app: `touch tmp/restart.txt` in the app root
 
 ## CI/CD

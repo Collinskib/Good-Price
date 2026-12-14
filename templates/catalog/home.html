@@ -436,15 +436,26 @@
     var grid = document.getElementById('all-products-grid');
 
     var loading = false;
+    var requestedPages = new Set([1]);
 
     function updateShownCount() {
         var el = document.getElementById('shown-count');
         if (el && grid) el.textContent = grid.querySelectorAll('.product-card').length;
     }
 
+    function stopLoadingMore() {
+        observer.disconnect();
+        if (sentinel) sentinel.remove();
+    }
+
     async function loadMore() {
         if (loading || !sentinel || !grid) return;
         var nextPage = parseInt(sentinel.dataset.nextPage || '2', 10);
+        if (requestedPages.has(nextPage)) {
+            stopLoadingMore();
+            return;
+        }
+        requestedPages.add(nextPage);
         loading = true;
         if (skeletons) skeletons.classList.remove('hidden');
         try {
@@ -453,16 +464,21 @@
             });
             if (!response.ok) throw new Error('Failed to load more products');
             var html = await response.text();
-            if (!html.trim()) {
-                observer.disconnect();
-                sentinel.remove();
-                return;
+            if (html.trim()) {
+                grid.insertAdjacentHTML('beforeend', html);
+                updateShownCount();
+                applyFilter();
             }
-            grid.insertAdjacentHTML('beforeend', html);
-            sentinel.dataset.nextPage = String(nextPage + 1);
-            updateShownCount();
-            applyFilter();
+
+            var hasNext = response.headers.get('X-Has-Next') === 'true';
+            var serverNextPage = parseInt(response.headers.get('X-Next-Page') || '0', 10);
+            if (hasNext && serverNextPage > nextPage && sentinel.isConnected) {
+                sentinel.dataset.nextPage = String(serverNextPage);
+            } else {
+                stopLoadingMore();
+            }
         } catch (err) {
+            requestedPages.delete(nextPage);
             console.error(err);
         } finally {
             loading = false;

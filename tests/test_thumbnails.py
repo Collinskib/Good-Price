@@ -37,8 +37,9 @@ class TestProductImageThumbnails:
         )
         assert image.thumbnail
         assert '_thumb' in image.thumbnail.name
-        assert image.thumbnail.name.endswith('.jpg')
+        assert image.thumbnail.name.endswith('.webp')
         with Image.open(image.thumbnail) as thumb:
+            assert thumb.format == 'WEBP'
             assert max(thumb.size) <= 800
         assert image.image == image.image_file.url
 
@@ -52,3 +53,11 @@ class TestProductImageThumbnails:
         call_command('backfill_thumbnails')
         image.refresh_from_db()
         assert image.thumbnail
+
+    def test_display_url_falls_back_to_uploaded_file(self):
+        image = ProductImage.objects.create(
+            product=self._product(), image_file=_png(), is_primary=True,
+        )
+        ProductImage.objects.filter(pk=image.pk).update(image='', thumbnail='')
+        image.refresh_from_db()
+        assert image.display_url == image.image_file.url

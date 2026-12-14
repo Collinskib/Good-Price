@@ -260,6 +260,7 @@
     let loading = false;
     let hasMore = true;
     let observer = null;
+    let requestedPages = new Set([1]);
 
     function getSentinel() {
         return document.getElementById('infinite-scroll-sentinel');
@@ -270,6 +271,14 @@
         if (el) el.classList.toggle('hidden', !show);
     }
 
+    function stopLoadingMore() {
+        hasMore = false;
+        if (observer) observer.disconnect();
+        const sentinel = getSentinel();
+        if (sentinel) sentinel.remove();
+        setLoading(false);
+    }
+
     async function loadMore() {
         if (loading || !hasMore) return;
         const sentinel = getSentinel();
@@ -278,6 +287,11 @@
             return;
         }
         const nextPage = parseInt(sentinel.dataset.nextPage || '2', 10);
+        if (requestedPages.has(nextPage)) {
+            stopLoadingMore();
+            return;
+        }
+        requestedPages.add(nextPage);
 
         loading = true;
         setLoading(true);
@@ -291,17 +305,26 @@
             });
             if (!response.ok) throw new Error('Failed to load more products');
             const html = await response.text();
-            if (!html.trim()) {
-                hasMore = false;
-            } else {
+
+            if (!sentinel.isConnected) return;
+
+            if (html.trim()) {
                 const grid = document.getElementById('product-grid');
                 if (grid) {
                     grid.insertAdjacentHTML('beforeend', html);
                 }
             }
+
+            const responseHasNext = response.headers.get('X-Has-Next') === 'true';
+            const serverNextPage = parseInt(response.headers.get('X-Next-Page') || '0', 10);
+            if (responseHasNext && serverNextPage > nextPage) {
+                sentinel.dataset.nextPage = String(serverNextPage);
+            } else {
+                stopLoadingMore();
+            }
         } catch (err) {
+            requestedPages.delete(nextPage);
             console.error(err);
-            hasMore = false;
         } finally {
             loading = false;
             setLoading(false);
@@ -326,6 +349,7 @@
     window.resetInfiniteScroll = function () {
         loading = false;
         hasMore = true;
+        requestedPages = new Set([1]);
         observeSentinel();
     };
 

@@ -19,6 +19,14 @@ ErrorDocument 500 default
 # Long-lived browser caching for media and static assets served by Apache.
 # Image uploads get unique filenames so a long max-age is safe; CSS/JS are
 # served unhashed so keep their window short enough to survive deploys.
+<IfModule mod_mime.c>
+    AddType image/webp .webp
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
+
 <IfModule mod_expires.c>
     ExpiresActive On
     ExpiresByType image/jpeg "access plus 1 year"

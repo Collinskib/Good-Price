@@ -3,9 +3,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.exceptions import PermissionDenied, NotFound, ValidationError
 import random
-from django.core.paginator import Paginator
-from django.db.models import Q, F, FloatField, Sum, Count, Avg
+from django.core.paginator import EmptyPage, InvalidPage, PageNotAnInteger, Paginator
+from django.db.models import Q, F, FloatField, IntegerField, Sum, Count, Avg, Prefetch, Subquery, OuterRef
+from django.db.models.functions import Coalesce
 from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 import csv
@@ -263,13 +265,13 @@ class ProductListView(generics.ListAPIView):
         sort = self.request.query_params.get('sort')
         if sort:
             if sort == 'price':
-                queryset = queryset.order_by('-is_on_offer', 'base_price')
+                queryset = queryset.order_by('-is_on_offer', 'base_price', 'id')
             elif sort == '-price':
-                queryset = queryset.order_by('-is_on_offer', '-base_price')
+                queryset = queryset.order_by('-is_on_offer', '-base_price', '-id')
             elif sort == 'newest':
-                queryset = queryset.order_by('-is_on_offer', '-created_at')
+                queryset = queryset.order_by('-is_on_offer', '-created_at', '-id')
             elif sort == '-newest':
-                queryset = queryset.order_by('-is_on_offer', 'created_at')
+                queryset = queryset.order_by('-is_on_offer', 'created_at', 'id')
             elif sort == 'best_selling':
                 # Implement best-selling using real order data
                 # Sort by revenue first, then by quantity as tiebreaker
@@ -279,7 +281,7 @@ class ProductListView(generics.ListAPIView):
                 queryset = queryset.annotate(
                     total_sold=Count('order_items', filter=Q(order_items__status=OrderItem.Status.DELIVERED)),
                     total_revenue=Sum('order_items__total_price', filter=Q(order_items__status=OrderItem.Status.DELIVERED))
-                ).order_by('-is_on_offer', '-total_revenue', '-total_sold')
+                ).order_by('-is_on_offer', '-total_revenue', '-total_sold', '-id')
             elif sort == '-best_selling':
                 # Reverse best-selling (least sold first)
                 from django.db.models import Count, Sum
@@ -287,9 +289,9 @@ class ProductListView(generics.ListAPIView):
 
                 queryset = queryset.annotate(
                     total_sold=Count('order_items', filter=Q(order_items__status=OrderItem.Status.DELIVERED))
-                ).order_by('-is_on_offer', 'total_sold')
+                ).order_by('-is_on_offer', 'total_sold', 'id')
         else:
-            queryset = queryset.order_by('-is_on_offer', '-created_at')
+            queryset = queryset.order_by('-is_on_offer', '-created_at', '-id')
         
         return queryset
 
@@ -895,6 +897,94 @@ def _welcome_message(user):
     return random.choice(messages)
 
 
+def _card_review_annotations():
+    review_stats = Review.objects.filter(
+        product=OuterRef('pk'),
+        is_approved=True,
+    ).values('product').annotate(
+        count=Count('id'),
+        average=Avg('rating'),
+    )
+    return {
+        'review_count': Coalesce(
+            Subquery(review_stats.values('count')[:1], output_field=IntegerField()),
+            0,
+        ),
+        'average_rating': Subquery(review_stats.values('average')[:1], output_field=FloatField()),
+    }
+
+
+def _product_popularity_annotations():
+    from orders.models import OrderItem
+    order_stats = OrderItem.objects.filter(
+        product=OuterRef('pk'),
+    ).values('product').annotate(count=Count('id'))
+    annotations = _card_review_annotations()
+    annotations['order_count'] = Coalesce(
+        Subquery(order_stats.values('count')[:1], output_field=IntegerField()),
+        0,
+    )
+    return annotations
+
+
+def _card_reviews_prefetch():
+    """Load only the fields needed for product-card rating badges."""
+    return Prefetch(
+        'reviews',
+        queryset=Review.objects.filter(is_approved=True).only('product_id', 'rating'),
+        to_attr='card_reviews',
+    )
+
+
+def _attach_card_review_stats(products):
+    """Attach rating fields without joining reviews into the listing query.
+
+    Joining reviews into the main products query forces both COUNT and the
+    paginated SELECT to group over every review row. A small prefetch for only
+    the current page keeps the work bounded to 12 products.
+    """
+    items = list(products)
+    for product in items:
+        if 'review_count' in product.__dict__ and 'average_rating' in product.__dict__:
+            continue
+        reviews = getattr(product, 'card_reviews', None)
+        if reviews is None:
+            reviews = list(product.reviews.filter(is_approved=True).only('rating'))
+        product.review_count = len(reviews)
+        product.average_rating = (
+            sum(review.rating for review in reviews) / product.review_count
+            if product.review_count else None
+        )
+    return items
+
+
+def _product_cards_page_response(request, paginator, extra_context=None):
+    """Render one product-card page and expose pagination state in headers.
+
+    The infinite-scroll JavaScript must know whether another page exists.
+    Relying on an empty HTML response is fragile and previously allowed the
+    browser to request the same page forever.
+    """
+    try:
+        products_page = paginator.page(request.GET.get('page'))
+    except (EmptyPage, PageNotAnInteger, InvalidPage):
+        response = HttpResponse('')
+    else:
+        products_page.object_list = _attach_card_review_stats(products_page.object_list)
+        context = {'products': products_page}
+        if extra_context:
+            context.update(extra_context)
+        response = render(request, 'catalog/_product_items.html', context)
+        has_next = products_page.has_next()
+        response['X-Has-Next'] = 'true' if has_next else 'false'
+        if has_next:
+            response['X-Next-Page'] = str(products_page.next_page_number())
+        return response
+
+    response['X-Has-Next'] = 'false'
+    return response
+
+
 def home(request):
     """
     Template view for home page / landing page.
@@ -941,11 +1031,9 @@ def home(request):
     all_products = Product.objects.filter(
         is_active=True
     ).select_related('store', 'category').prefetch_related('images', 'variants').annotate(
-        review_count=Count('reviews', filter=Q(reviews__is_approved=True)),
-        average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True)),
-        order_count=Count('order_items'),
+        **_product_popularity_annotations(),
         popularity=F('review_count') + F('order_count')
-    ).order_by('-is_on_offer', '-popularity', '-created_at')
+    ).order_by('-is_on_offer', '-popularity', '-created_at', '-id')
 
     featured_products = all_products[:10]  # used for "handpicked" fallback below
 
@@ -954,12 +1042,7 @@ def home(request):
 
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest' and request.GET.get('page'):
         # "Load more" request: return only the product cards for that page
-        from django.core.paginator import EmptyPage, PageNotAnInteger, InvalidPage
-        try:
-            products_page = paginator.page(request.GET.get('page'))
-        except (EmptyPage, PageNotAnInteger, InvalidPage):
-            products_page = []
-        return render(request, 'catalog/_product_items.html', {'products': products_page})
+        return _product_cards_page_response(request, paginator)
     
     # Get featured stores (approved stores with products)
     featured_stores = Store.objects.filter(
@@ -968,7 +1051,7 @@ def home(request):
     ).distinct().select_related('owner')[:4]
     
     # Stats for landing page copy
-    total_products = Product.objects.filter(is_active=True).count()
+    total_products = paginator.count
     total_stores = Store.objects.filter(status=Store.Status.APPROVED).count()
     
     welcome_message = None
@@ -1009,11 +1092,9 @@ def home(request):
         ).exclude(
             id__in=interacted_product_ids
         ).select_related('store', 'category').prefetch_related('images', 'variants').annotate(
-            review_count=Count('reviews', filter=Q(reviews__is_approved=True)),
-            average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True)),
-            order_count=Count('order_items'),
+            **_product_popularity_annotations(),
             popularity=F('review_count') + F('order_count')
-        ).order_by('-is_on_offer', '-popularity', '-created_at')[:10])
+        ).order_by('-is_on_offer', '-popularity', '-created_at', '-id')[:10])
     
     if not top_picks:
         top_picks = featured_products[:10]
@@ -1124,46 +1205,46 @@ def category_browse(request, category_slug=None):
 
     # Apply sorting (offer products always come first)
     if sort == 'price':
-        products = products.order_by('-is_on_offer', 'base_price')
+        products = products.order_by('-is_on_offer', 'base_price', 'id')
     elif sort == '-price':
-        products = products.order_by('-is_on_offer', '-base_price')
+        products = products.order_by('-is_on_offer', '-base_price', '-id')
     elif sort == 'newest':
-        products = products.order_by('-is_on_offer', '-created_at')
+        products = products.order_by('-is_on_offer', '-created_at', '-id')
     elif sort == '-newest':
-        products = products.order_by('-is_on_offer', 'created_at')
+        products = products.order_by('-is_on_offer', 'created_at', 'id')
     elif sort == 'best_selling':
         from orders.models import OrderItem
         products = products.annotate(
             total_sold=Count('order_items', filter=Q(order_items__status=OrderItem.Status.DELIVERED)),
             total_revenue=Sum('order_items__total_price', filter=Q(order_items__status=OrderItem.Status.DELIVERED))
-        ).order_by('-is_on_offer', '-total_revenue', '-total_sold')
+        ).order_by('-is_on_offer', '-total_revenue', '-total_sold', '-id')
     else:
-        products = products.order_by('-is_on_offer', '-created_at')
+        products = products.order_by('-is_on_offer', '-created_at', '-id')
     
-    # Optimize queries and annotate review stats for product cards
-    products = products.select_related('store', 'category').prefetch_related('images', 'variants').annotate(
-        review_count=Count('reviews', filter=Q(reviews__is_approved=True)),
-        average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True))
+    products = products.select_related('store', 'category').prefetch_related(
+        'images',
+        'variants',
+        _card_reviews_prefetch(),
     )
     
     # Paginate products
     paginator = Paginator(products, 12)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
-    
-    # Get all stores for filter dropdown
-    stores = Store.objects.filter(status=Store.Status.APPROVED).values('slug', 'name')
-    
-    # Get all categories for sidebar
-    categories = Category.objects.filter(is_active=True, parent__isnull=True)
-    
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' and request.GET.get('page'):
+        return _product_cards_page_response(
+            request,
+            paginator,
+            {'show_card_actions': True},
+        )
+
+    page_obj.object_list = _attach_card_review_stats(page_obj.object_list)
     context = {
         'category': category,
         'products': page_obj,
         'page_obj': page_obj,
         'paginator': paginator,
-        'stores': list(stores),
-        'categories': categories,
         'filters': {
             'store': store_slug,
             'sort': sort,
@@ -1173,19 +1254,14 @@ def category_browse(request, category_slug=None):
     }
 
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        # Infinite-scroll page load: return only the product cards for that page
-        if request.GET.get('page'):
-            from django.core.paginator import EmptyPage, PageNotAnInteger, InvalidPage
-            try:
-                products_page = paginator.page(request.GET.get('page'))
-            except (EmptyPage, PageNotAnInteger, InvalidPage):
-                return render(request, 'catalog/_product_items.html', {'products': []})
-            return render(request, 'catalog/_product_items.html', {
-                'products': products_page,
-                'show_card_actions': True,
-            })
-        # Filter change: return the full results area (grid + sentinel)
         return render(request, 'catalog/_product_results.html', context)
+
+    # Get all stores for filter dropdown
+    stores = Store.objects.filter(status=Store.Status.APPROVED).values('slug', 'name')
+    # Get all categories for sidebar
+    categories = Category.objects.filter(is_active=True, parent__isnull=True)
+    context['stores'] = list(stores)
+    context['categories'] = categories
 
     return render(request, 'catalog/category_browse.html', context)
 
@@ -1227,23 +1303,24 @@ def search_results(request):
             Q(search_vector=search_query) | 
             Q(name__icontains=query) | 
             Q(description__icontains=query)
-        ).order_by('-is_on_offer', '-search_rank', '-search_similarity')
+        ).order_by('-is_on_offer', '-search_rank', '-search_similarity', '-id')
     else:
         # Fall back to simple icontains
         products = products.filter(
             Q(name__icontains=query) | Q(description__icontains=query)
-        ).order_by('-is_on_offer', '-created_at')
+        ).order_by('-is_on_offer', '-created_at', '-id')
     
-    # Optimize queries and annotate review stats for product cards
-    products = products.select_related('store', 'category').prefetch_related('images', 'variants').annotate(
-        review_count=Count('reviews', filter=Q(reviews__is_approved=True)),
-        average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True))
+    products = products.select_related('store', 'category').prefetch_related(
+        'images',
+        'variants',
+        _card_reviews_prefetch(),
     )
     
     # Paginate products
     paginator = Paginator(products, 12)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
+    page_obj.object_list = _attach_card_review_stats(page_obj.object_list)
     
     context = {
         'query': query,
@@ -1328,15 +1405,17 @@ def store_profile(request, store_slug):
     products = Product.objects.filter(
         store=store,
         is_active=True
-    ).select_related('store', 'category').prefetch_related('images').annotate(
-        review_count=Count('reviews', filter=Q(reviews__is_approved=True)),
-        average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True))
-    ).order_by('-is_on_offer', '-created_at')
+    ).select_related('store', 'category').prefetch_related(
+        'images',
+        'variants',
+        _card_reviews_prefetch(),
+    ).order_by('-is_on_offer', '-created_at', '-id')
 
     # Paginate products
     paginator = Paginator(products, 12)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
+    page_obj.object_list = _attach_card_review_stats(page_obj.object_list)
 
     # Calculate store rating in a single aggregate join instead of a large IN list.
     store_stats = Review.objects.filter(
